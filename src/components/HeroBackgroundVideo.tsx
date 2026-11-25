@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Upload } from 'lucide-react';
 
 interface HeroBackgroundVideoProps {
   children: React.ReactNode;
@@ -11,78 +10,12 @@ export const OFFICIAL_HERO_POSTER = '/hero-poster.jpg';
 
 type DimMode = 'clear' | 'soft' | 'dark';
 
-// IndexedDB Storage to hold user's MP4 video permanently without 5MB quota limits
-const DB_NAME = 'rich_pro_media_db';
-const STORE_NAME = 'videos';
-const KEY = 'hero_background_video';
-
-function openVideoDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function saveVideoBlob(blob: Blob): Promise<void> {
-  try {
-    const db = await openVideoDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      store.put(blob, KEY);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  } catch (err) {
-    console.error('Error saving video to IndexedDB:', err);
-  }
-}
-
-async function getVideoBlob(): Promise<Blob | null> {
-  try {
-    const db = await openVideoDB();
-    return new Promise((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const getReq = store.get(KEY);
-      getReq.onsuccess = () => resolve(getReq.result || null);
-      getReq.onerror = () => resolve(null);
-    });
-  } catch {
-    return null;
-  }
-}
-
-async function clearVideoBlob(): Promise<void> {
-  try {
-    const db = await openVideoDB();
-    return new Promise((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      store.delete(KEY);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  } catch {
-    // ignore
-  }
-}
-
 export const HeroBackgroundVideo: React.FC<HeroBackgroundVideoProps> = ({ children }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const [videoSrc, setVideoSrc] = useState<string | null>(OFFICIAL_HERO_VIDEO);
+  const [videoFailed, setVideoFailed] = useState<boolean>(false);
   const [videoLoaded, setVideoLoaded] = useState<boolean>(false);
-  const [isDragging, setIsDragging] = useState<boolean>(false);
   const [dimMode] = useState<DimMode>(() => {
     try {
       const saved = localStorage.getItem(DIM_STORAGE_KEY) as DimMode;
@@ -91,39 +24,9 @@ export const HeroBackgroundVideo: React.FC<HeroBackgroundVideoProps> = ({ childr
     return 'clear';
   });
 
-  // Load stored video from IndexedDB or default to /hero-video.mp4
+  // Futuristic dark cyber background animation as fallback while video loads or if unavailable
   useEffect(() => {
-    let active = true;
-
-    async function initVideo() {
-      try {
-        localStorage.removeItem('rich_pro_custom_hero_video');
-        localStorage.removeItem('rich_pro_custom_hero_video_v2');
-      } catch {}
-
-      // 1. First check IndexedDB (custom user video uploaded from browser)
-      const storedBlob = await getVideoBlob();
-      if (!active) return;
-
-      if (storedBlob) {
-        const objectUrl = URL.createObjectURL(storedBlob);
-        setVideoSrc(objectUrl);
-        return;
-      }
-
-      // 2. Default to the official video in /public/hero-video.mp4
-      setVideoSrc(OFFICIAL_HERO_VIDEO);
-    }
-
-    initVideo();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Futuristic dark cyber background animation when no video is loaded yet
-  useEffect(() => {
-    if (videoLoaded && videoSrc) return;
+    if (videoLoaded && !videoFailed) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -141,7 +44,7 @@ export const HeroBackgroundVideo: React.FC<HeroBackgroundVideoProps> = ({ childr
     window.addEventListener('resize', onResize);
 
     const particles: { x: number; y: number; vx: number; vy: number; r: number; color: string }[] = [];
-    const colors = ['#8b5cf6', '#06b6d4', '#f59e0b', '#a855f7', '#38bdf8'];
+    const colors = ['#8b5cf6', '#06b6d4', '#d946ef', '#a855f7', '#38bdf8'];
 
     for (let i = 0; i < 35; i++) {
       particles.push({
@@ -159,7 +62,7 @@ export const HeroBackgroundVideo: React.FC<HeroBackgroundVideoProps> = ({ childr
       ctx.fillRect(0, 0, width, height);
 
       // Subtle tech grid
-      ctx.strokeStyle = 'rgba(139, 92, 246, 0.04)';
+      ctx.strokeStyle = 'rgba(6, 182, 212, 0.04)';
       ctx.lineWidth = 1;
       const gridSize = 64;
       for (let x = 0; x < width; x += gridSize) {
@@ -218,65 +121,19 @@ export const HeroBackgroundVideo: React.FC<HeroBackgroundVideoProps> = ({ childr
       cancelAnimationFrame(animId);
       window.removeEventListener('resize', onResize);
     };
-  }, [videoLoaded, videoSrc]);
-
-  const handleFileUpload = async (file: File) => {
-    if (!file.type.startsWith('video/')) {
-      alert('Por favor selecciona un archivo de vídeo válido (MP4, WebM o MOV).');
-      return;
-    }
-
-    try {
-      // Save permanently into IndexedDB
-      await saveVideoBlob(file);
-
-      const objectUrl = URL.createObjectURL(file);
-      setVideoSrc(objectUrl);
-      setVideoLoaded(true);
-
-      setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.play().catch(() => {});
-        }
-      }, 200);
-    } catch (err) {
-      console.error('Error cargando vídeo:', err);
-    }
-  };
+  }, [videoLoaded, videoFailed]);
 
   return (
     <section
       id="home-hero-section"
-      onDragOver={(e) => {
-        e.preventDefault();
-        setIsDragging(true);
-      }}
-      onDragLeave={() => setIsDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setIsDragging(false);
-        const file = e.dataTransfer.files?.[0];
-        if (file && file.type.startsWith('video/')) {
-          handleFileUpload(file);
-        }
-      }}
       className="relative overflow-hidden bg-[#07080e] border-b border-white/10 py-10 sm:py-14 md:py-16 px-4 sm:px-6 lg:px-8 min-h-[580px] flex flex-col justify-center transition-all"
     >
-      {/* DRAG & DROP HOVER OVERLAY */}
-      {isDragging && (
-        <div className="absolute inset-0 z-50 bg-violet-950/85 border-4 border-dashed border-violet-400 backdrop-blur-md flex flex-col items-center justify-center text-white pointer-events-none animate-pulse">
-          <Upload className="w-16 h-16 text-violet-300 mb-3" />
-          <p className="text-xl font-black tracking-wide uppercase">Suelta aquí tu vídeo para el Hero</p>
-          <p className="text-sm text-violet-200 mt-1">Se guardará permanentemente en tu navegador</p>
-        </div>
-      )}
-
       {/* BACKGROUND LAYER */}
       <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none select-none z-0">
-        {videoSrc ? (
+        {!videoFailed ? (
           <video
             ref={videoRef}
-            src={videoSrc}
+            src={OFFICIAL_HERO_VIDEO}
             poster={OFFICIAL_HERO_POSTER}
             autoPlay
             loop
@@ -285,15 +142,14 @@ export const HeroBackgroundVideo: React.FC<HeroBackgroundVideoProps> = ({ childr
             preload="auto"
             onLoadedData={() => setVideoLoaded(true)}
             onError={() => {
-              console.warn('Could not play videoSrc, showing cyber canvas');
               setVideoLoaded(false);
+              setVideoFailed(true);
             }}
             className="w-full h-full object-cover object-center brightness-105 contrast-105 transform-gpu"
           >
-            <source src={videoSrc} type="video/mp4" />
+            <source src={OFFICIAL_HERO_VIDEO} type="video/mp4" />
           </video>
         ) : (
-          /* High-Tech Cyber Canvas background */
           <div className="relative w-full h-full bg-[#07080e]">
             <canvas ref={canvasRef} className="absolute inset-0 w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-r from-violet-950/50 via-indigo-950/20 to-cyan-950/40" />

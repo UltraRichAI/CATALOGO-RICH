@@ -15,6 +15,14 @@ export const getCleanWhatsAppNumber = (number = APP_CONFIG.whatsappNumber): stri
 };
 
 /**
+ * Determina si un producto tiene activo un descuento estudiantil/universitario real
+ */
+export const isStudentOfferProduct = (product: Product): boolean => {
+  const badgeText = (product.badge || '').toLowerCase();
+  return badgeText.includes('universitario') || badgeText.includes('estudiante');
+};
+
+/**
  * Genera el enlace de WhatsApp para consultar un producto individual
  */
 export const getProductWhatsAppUrl = (
@@ -26,9 +34,9 @@ export const getProductWhatsAppUrl = (
 ): string => {
   const number = getCleanWhatsAppNumber(customNumber);
   const formattedPrice = formatCurrency(product.price * quantity);
-  const isCanva = product.name.toLowerCase().includes('canva');
-  
-  const hasSavings = product.comparePrice && product.comparePrice > product.price;
+  const hasStudentDiscount = isStudent || isStudentOfferProduct(product);
+
+  const hasSavings = Boolean(product.comparePrice && product.comparePrice > product.price);
   const unitSavings = hasSavings ? product.comparePrice! - product.price : 0;
   const totalSavings = unitSavings * quantity;
   const savingsPercent = hasSavings ? Math.round((unitSavings / product.comparePrice!) * 100) : 0;
@@ -39,10 +47,12 @@ export const getProductWhatsAppUrl = (
     `📌 *${product.name}*` + (quantity > 1 ? ` (x${quantity} unidades)` : ''),
     `💰 Total: *${formattedPrice}*` + (quantity > 1 ? ` (${formatCurrency(product.price)} c/u)` : ''),
     hasSavings
-      ? `🔥 *Ahorro con RICH PRO:* ${formatCurrency(totalSavings)} (${savingsPercent}% de ahorro vs. oficial)`
+      ? `🔥 *Ahorro con ${APP_CONFIG.storeName}:* ${formatCurrency(totalSavings)} (${savingsPercent}% de ahorro vs. oficial)`
       : '',
     paymentMethod ? `💳 *Método de pago preferido:* *${paymentMethod}*` : '',
-    isCanva || isStudent ? `🎓 *Aplica Descuento de Alumno Universitario* (S/ 5.00)` : '',
+    hasStudentDiscount
+      ? `🎓 *Aplica Descuento de Alumno Universitario* (${formatCurrency(product.price)})`
+      : '',
     product.duration ? `⏳ *Duración:* ${product.duration}` : '',
     product.category ? `🏷️ *Categoría:* ${product.category}` : '',
     '',
@@ -65,7 +75,7 @@ export const getCartWhatsAppUrl = (
   const number = getCleanWhatsAppNumber(customNumber);
   const total = items.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
 
-  // Calculate total savings across all items
+  // Calculate total savings across all items that have a valid comparePrice
   const totalOfficial = items.reduce((acc, item) => {
     const regular = item.product.comparePrice && item.product.comparePrice > item.product.price
       ? item.product.comparePrice
@@ -88,7 +98,7 @@ export const getCartWhatsAppUrl = (
     '',
     `💰 *Total a pagar:* *${formatCurrency(total)}*`,
     totalSavings > 0
-      ? `🔥 *Ahorro Total con RICH PRO:* *${formatCurrency(totalSavings)}* (${savingsPercent}% de descuento vs. oficial)`
+      ? `🔥 *Ahorro Total con ${APP_CONFIG.storeName}:* *${formatCurrency(totalSavings)}* (${savingsPercent}% de descuento vs. oficial)`
       : '',
     paymentMethod ? `💳 *Método de pago seleccionado:* *${paymentMethod}*` : '',
     '',

@@ -239,7 +239,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
                       </div>
                       <div>
                         <div className="text-xs font-extrabold text-white flex items-center gap-1.5">
-                          <span>Ahorras {formatCurrency(totalSavings)} con RICH PRO</span>
+                          <span>Ahorras {formatCurrency(totalSavings)} con {APP_CONFIG.storeName}</span>
                         </div>
                         <p className="text-[11px] text-emerald-300/90 leading-tight mt-0.5">
                           {savingsPercent}% de descuento respecto a las suscripciones oficiales
@@ -342,7 +342,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
               )}
               {totalSavings > 0 && (
                 <div className="flex items-center justify-between text-emerald-400 text-xs font-semibold">
-                  <span>Ahorro RICH PRO:</span>
+                  <span>Ahorro {APP_CONFIG.storeName}:</span>
                   <span>-{formatCurrency(totalSavings)} ({savingsPercent}%)</span>
                 </div>
               )}

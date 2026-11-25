@@ -245,56 +245,46 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   };
 
   // ----------------------------------------------------
-  // AUTHENTICATION HANDLERS (Supabase & Admin Auth)
+  // AUTHENTICATION HANDLERS (Strict Supabase Auth)
   // ----------------------------------------------------
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!emailInput || !emailInput.includes('@')) {
-      setAuthError('Por favor ingresa un correo electrónico válido');
+    const trimmedEmail = emailInput.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setAuthError('Por favor ingresa un correo electrónico válido.');
       return;
     }
+    if (!passwordInput || passwordInput.length < 6) {
+      setAuthError('Por favor ingresa tu contraseña de administrador.');
+      return;
+    }
+
+    if (!supabase || !isSupabaseConfigured) {
+      setAuthError('Supabase Auth no está configurado. Configura tu conexión para iniciar sesión.');
+      return;
+    }
+
     setAuthError(null);
     setIsSubmittingAuth(true);
 
     try {
-      if (supabase && isSupabaseConfigured && passwordInput) {
-        // Attempt real Supabase signInWithPassword
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: emailInput.trim(),
-          password: passwordInput,
-        });
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: trimmedEmail,
+        password: passwordInput,
+      });
 
-        if (error) {
-          // Fallback to direct admin authorization if local admin mode
-          const userSession = {
-            id: generateId(),
-            email: emailInput.trim(),
-            role: 'admin',
-            app: 'RICH PRO',
-          };
-          localStorage.setItem('rich_pro_admin_session', JSON.stringify(userSession));
-          setAdminUser(userSession);
-          showToast(`¡Sesión iniciada como administrador de ${APP_CONFIG.storeName}!`, 'success');
-        } else if (data.user) {
-          localStorage.setItem('rich_pro_admin_session', JSON.stringify(data.user));
-          setAdminUser(data.user);
-          showToast('¡Sesión autenticada en Supabase correctamente!', 'success');
-        }
-      } else {
-        // Direct local/demo admin login
-        const userSession = {
-          id: generateId(),
-          email: emailInput.trim(),
-          role: 'admin',
-          app: 'RICH PRO',
-        };
-        localStorage.setItem('rich_pro_admin_session', JSON.stringify(userSession));
-        setAdminUser(userSession);
-        showToast(`¡Sesión iniciada como administrador de ${APP_CONFIG.storeName}!`, 'success');
+      if (error || !data.user) {
+        setAuthError('Credenciales inválidas. Verifica tu correo y contraseña en Supabase Auth.');
+        showToast('Acceso denegado: credenciales incorrectas', 'error');
+        return;
       }
+
+      setAdminUser(data.user);
+      setPasswordInput('');
+      showToast(`¡Bienvenido al panel de ${APP_CONFIG.storeName}!`, 'success');
     } catch (err: any) {
       console.error('Error al iniciar sesión:', err);
-      setAuthError(err.message || 'Error al autenticar.');
+      setAuthError('No se pudo verificar tu sesión. Intenta nuevamente.');
       showToast('Error al iniciar sesión', 'error');
     } finally {
       setIsSubmittingAuth(false);
@@ -306,12 +296,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       if (supabase && isSupabaseConfigured) {
         await supabase.auth.signOut();
       }
-      localStorage.removeItem('rich_pro_admin_session');
+      try {
+        localStorage.removeItem('rich_pro_admin_session');
+      } catch {}
       setAdminUser(null);
       setEmailInput('');
       setPasswordInput('');
       showToast('Sesión de administrador cerrada', 'info');
-    } catch (err) {
+    } catch {
       showToast('Error al cerrar sesión', 'error');
     }
   };
@@ -422,7 +414,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       // Optimistic instant response: close modal and show toast immediately
       setIsProductModalOpen(false);
       showToast(
-        editingProduct ? 'Producto actualizado correctamente' : 'Producto creado en el catálogo RICH PRO',
+        editingProduct ? 'Producto actualizado correctamente' : `Producto creado en el catálogo ${APP_CONFIG.storeName}`,
         'success'
       );
       // Refresh data in background without blocking modal close
@@ -529,7 +521,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     try {
       await supabaseService.seedRichProCatalog();
       await onDataChanged();
-      showToast('¡Catálogo oficial RICH PRO (Canva Pro 18M, Gemini Pro 18M, etc.) sincronizado con éxito!', 'success');
+      showToast(`¡Catálogo oficial ${APP_CONFIG.storeName} sincronizado con éxito!`, 'success');
     } catch (err: any) {
       console.error('Error al inicializar catálogo:', err);
       showToast('Error al poblar base de datos: ' + (err.message || ''), 'error');
@@ -589,8 +581,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   required
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="admin@richpro.com"
-                  className="w-full pl-10 pr-4 py-3 bg-[#0a0b12] border border-white/10 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500"
+                  placeholder="admin@ogrich.com"
+                  className="w-full pl-10 pr-4 py-3 bg-[#0a0b12] border border-white/10 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
                 />
               </div>
             </div>
@@ -604,10 +596,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <input
                   type="password"
                   id="admin-password-input"
+                  required
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full pl-10 pr-4 py-3 bg-[#0a0b12] border border-white/10 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500"
+                  className="w-full pl-10 pr-4 py-3 bg-[#0a0b12] border border-white/10 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
                 />
               </div>
             </div>
@@ -616,14 +609,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               type="submit"
               id="btn-admin-login"
               disabled={isSubmittingAuth}
-              className="w-full py-3.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_25px_rgba(139,92,246,0.35)] border border-violet-400/30 active:scale-95"
+              className="w-full py-3.5 bg-gradient-to-r from-violet-600 via-purple-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 disabled:opacity-50 text-white font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_25px_rgba(139,92,246,0.35)] border border-violet-400/30 active:scale-95"
             >
               {isSubmittingAuth ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <Shield className="w-4 h-4 text-violet-300" />
+                <Shield className="w-4 h-4 text-cyan-200" />
               )}
-              <span>Ingresar al Panel RICH PRO</span>
+              <span>Ingresar al Panel {APP_CONFIG.storeName}</span>
             </button>
           </form>
 
@@ -683,7 +676,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 {isSupabaseConfigured ? 'Supabase Conectado' : 'Modo Operativo'}
               </span>
             </div>
-            <p className="text-xs text-slate-400">{adminUser.email || 'admin@richpro.com'}</p>
+            <p className="text-xs text-slate-400">{adminUser.email || 'admin@ogrich.com'}</p>
           </div>
         </div>
 
@@ -726,7 +719,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         <div className="bg-[#10111d]/90 backdrop-blur-md p-4 rounded-2xl border border-white/10 shadow-lg">
           <div className="text-xs font-bold text-amber-400 uppercase tracking-wider">Destacados</div>
           <div className="text-2xl font-extrabold text-amber-300 mt-1">{featuredProducts}</div>
-          <div className="text-[11px] text-slate-500 mt-0.5">En portada RICH PRO</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">En portada {APP_CONFIG.storeName}</div>
         </div>
 
         <div className="bg-[#10111d]/90 backdrop-blur-md p-4 rounded-2xl border border-white/10 shadow-lg">
@@ -899,7 +892,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           }`}
         >
           <Database className="w-4 h-4 text-violet-300" />
-          <span>Supabase & Catálogo RICH PRO</span>
+          <span>Supabase & Catálogo {APP_CONFIG.storeName}</span>
         </button>
       </div>
 
@@ -1158,7 +1151,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       {activeTab === 'categories' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-white">Categorías de RICH PRO</h2>
+            <h2 className="text-base font-bold text-white">Categorías de {APP_CONFIG.storeName}</h2>
             <button
               type="button"
               id="btn-create-category-modal"
@@ -1255,7 +1248,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 </h2>
               </div>
               <p className="text-xs text-slate-400 mt-1">
-                RICH PRO está completamente preparado para conectarse a tu proyecto Supabase en la nube con soporte para PostgreSQL, Realtime y almacenamiento escalable.
+                {APP_CONFIG.storeName} está completamente preparado para conectarse a tu proyecto Supabase en la nube con soporte para PostgreSQL, Realtime y almacenamiento escalable.
               </p>
             </div>
 
@@ -1282,19 +1275,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               </div>
 
               <div className="p-4 rounded-xl bg-[#0a0b12] border border-white/10 space-y-1.5">
-                <span className="font-bold text-slate-300 block">WhatsApp Comercial RICH PRO:</span>
+                <span className="font-bold text-slate-300 block">WhatsApp Comercial {APP_CONFIG.storeName}:</span>
                 <code className="text-violet-300 bg-white/5 px-2 py-1 rounded border border-white/10 block font-mono text-xs font-bold">
                   +{APP_CONFIG.whatsappNumber}
                 </code>
               </div>
             </div>
 
-            {/* Populate RICH PRO Catalog Button */}
-            <div className="p-5 rounded-2xl bg-gradient-to-r from-violet-950/40 via-indigo-950/30 to-violet-950/40 border border-violet-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            {/* Populate Catalog Button */}
+            <div className="p-5 rounded-2xl bg-gradient-to-r from-violet-950/40 via-indigo-950/30 to-cyan-950/30 border border-violet-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                  <Zap className="w-4 h-4 text-violet-400 fill-violet-400" />
-                  Cargar Catálogo Oficial RICH PRO
+                  <Zap className="w-4 h-4 text-cyan-400 fill-cyan-400" />
+                  Cargar Catálogo Oficial {APP_CONFIG.storeName}
                 </h3>
                 <p className="text-xs text-slate-300 mt-0.5 max-w-xl">
                   Puebla automáticamente el catálogo con las cuentas estrella: <strong className="text-white">Canva Pro Universitario (S/ 5.00)</strong>, <strong className="text-white">Google Gemini Pro 18 Meses</strong>, ChatGPT Plus GPT-4o, Adobe Creative Cloud, YouTube Premium, Microsoft 365 y más.
@@ -1306,14 +1299,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 id="btn-seed-rich-pro"
                 disabled={isSeeding}
                 onClick={handleSeedDatabase}
-                className="px-5 py-3 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-all shadow-md shrink-0 flex items-center gap-2 cursor-pointer active:scale-95 border border-violet-400/30"
+                className="px-5 py-3 bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-all shadow-md shrink-0 flex items-center gap-2 cursor-pointer active:scale-95 border border-violet-400/30"
               >
                 {isSeeding ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <Sparkles className="w-4 h-4" />
                 )}
-                <span>Poblar Catálogo RICH PRO</span>
+                <span>Poblar Catálogo {APP_CONFIG.storeName}</span>
               </button>
             </div>
 

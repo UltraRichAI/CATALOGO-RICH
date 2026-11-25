@@ -87,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={() => handleNav(link.route)}
                   className={`text-sm font-semibold transition-all pb-1 border-b-2 cursor-pointer ${
                     isActive
-                      ? 'text-white border-violet-500 font-bold drop-shadow-[0_0_8px_rgba(139,92,246,0.5)]'
+                      ? 'text-white border-cyan-400 font-bold drop-shadow-[0_0_8px_rgba(34,211,238,0.5)]'
                       : 'text-slate-400 hover:text-white border-transparent'
                   }`}
                 >
@@ -105,9 +105,9 @@ export const Header: React.FC<HeaderProps> = ({
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-violet-300 bg-violet-950/40 hover:bg-violet-900/50 border border-violet-500/30 rounded-full transition-all shadow-[0_0_10px_rgba(139,92,246,0.15)]"
+              className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-cyan-200 bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-400/30 rounded-full transition-all shadow-[0_0_12px_rgba(34,211,238,0.18)]"
             >
-              <MessageCircle className="w-3.5 h-3.5 fill-current" />
+              <MessageCircle className="w-3.5 h-3.5 fill-current text-cyan-400" />
               <span>WhatsApp</span>
             </a>
 

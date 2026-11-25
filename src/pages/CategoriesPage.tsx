@@ -55,7 +55,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {activeCategories.map((cat) => {
             const count = products.filter(
-              (p) => p.categoryId === cat.id || p.category === cat.name
+              (p) => p.active && (p.categoryId === cat.id || p.category === cat.name)
             ).length;
             return (
               <CategoryCard

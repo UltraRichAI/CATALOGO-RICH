@@ -1,6 +1,7 @@
 import React from 'react';
 import { ShieldCheck, Zap, TrendingDown, CreditCard, CheckCircle2, ArrowRight } from 'lucide-react';
 import { PAYMENT_METHODS } from '../data/paymentMethods.ts';
+import { APP_CONFIG } from '../config/index.ts';
 
 interface PaymentAndSavingsBannerProps {
   onExploreCatalog?: () => void;
@@ -11,15 +12,16 @@ export const PaymentAndSavingsBanner: React.FC<PaymentAndSavingsBannerProps> = (
 }) => {
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="bg-gradient-to-br from-[#101221] via-[#131527] to-[#0c0d16] border border-violet-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
-        {/* Glow accent */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-violet-600/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="bg-gradient-to-br from-[#101221] via-[#131527] to-[#0c0d16] border border-cyan-500/25 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+        {/* Glow accents aligned with OG. RICH cyber palette */}
+        <div className="absolute -top-12 right-0 w-96 h-96 bg-violet-600/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-16 -left-12 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left: Value Proposition & Real Savings */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold uppercase tracking-wider">
-              <TrendingDown className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-xs font-bold uppercase tracking-wider">
+              <TrendingDown className="w-3.5 h-3.5 text-cyan-400" />
               <span>Ahorra hasta un 85% en tus suscripciones</span>
             </div>
 
@@ -28,7 +30,7 @@ export const PaymentAndSavingsBanner: React.FC<PaymentAndSavingsBannerProps> = (
             </h3>
 
             <p className="text-slate-300 text-xs sm:text-sm leading-relaxed max-w-xl">
-              Olvídate de afiliar tarjetas de crédito internacionales o pagar tarifas mensuales exorbitantes. En RICH PRO recibes acceso oficial a tu propio correo con activación en minutos y garantía total.
+              Olvídate de afiliar tarjetas de crédito internacionales o pagar tarifas mensuales exorbitantes. En <strong className="text-white">{APP_CONFIG.storeName}</strong> recibes acceso oficial a tu propio correo con activación en minutos y garantía total.
             </p>
 
             {/* Micro value badges */}

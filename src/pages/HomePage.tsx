@@ -370,8 +370,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <CheckCircle2 className="w-4 h-4 text-violet-400" />
                   </div>
                   <div>
-                    <div className="text-[10px] font-black uppercase tracking-wider text-violet-400">
-                      Garantía Total RICH PRO
+                    <div className="text-[10px] font-black uppercase tracking-wider text-cyan-400">
+                      Garantía Total {APP_CONFIG.storeName}
                     </div>
                     <div className="text-xs sm:text-sm font-extrabold text-white tracking-tight">
                       Activación a tu correo personal
@@ -380,7 +380,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </div>
 
                 <div className="z-10 shrink-0">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-black text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 px-3 py-1 rounded-lg shadow-[0_0_12px_rgba(139,92,246,0.3)] border border-violet-400/30 uppercase tracking-wider transition-colors">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-black text-white bg-gradient-to-r from-violet-600 via-fuchsia-600 to-cyan-500 px-3 py-1 rounded-lg shadow-[0_0_12px_rgba(139,92,246,0.35)] border border-cyan-400/30 uppercase tracking-wider transition-colors">
                     <Sparkles className="w-3 h-3 text-white" />
                     100% SEGURO
                   </span>
@@ -484,7 +484,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {activeCategories.slice(0, 6).map((category) => {
-              const count = products.filter(
+              const count = activeProducts.filter(
                 (p) => p.categoryId === category.id || p.category === category.name
               ).length;
               return (

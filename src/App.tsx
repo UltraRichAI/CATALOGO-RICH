@@ -34,14 +34,7 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(() => {
     return getLocalProducts().length === 0;
   });
-  const [adminUser, setAdminUser] = useState<any>(() => {
-    try {
-      const saved = localStorage.getItem('rich_pro_admin_session');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [adminUser, setAdminUser] = useState<any>(null);
 
   // Router state
   const [currentPath, setCurrentPath] = useState<string>(() => {
@@ -87,9 +80,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    // Clean up any legacy unverified admin session key
+    try {
+      localStorage.removeItem('rich_pro_admin_session');
+    } catch {
+      // ignore storage errors
+    }
+
     loadData();
 
-    // Setup Supabase Realtime Subscription if Supabase is connected
+    // Setup Supabase Realtime Subscription & Auth verification if Supabase is connected
     if (supabase && isSupabaseConfigured) {
       const channel = supabase
         .channel('rich_pro_realtime')
@@ -109,20 +109,13 @@ export default function App() {
         )
         .subscribe();
 
-      // Check Supabase Auth Session
+      // Strictly verify Supabase Auth Session
       supabase.auth.getSession().then(({ data }) => {
-        if (data.session?.user) {
-          setAdminUser(data.session.user);
-        }
+        setAdminUser(data.session?.user ?? null);
       });
 
       const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-        if (session?.user) {
-          setAdminUser(session.user);
-          localStorage.setItem('rich_pro_admin_session', JSON.stringify(session.user));
-        } else if (!localStorage.getItem('rich_pro_admin_session')) {
-          setAdminUser(null);
-        }
+        setAdminUser(session?.user ?? null);
       });
 
       return () => {

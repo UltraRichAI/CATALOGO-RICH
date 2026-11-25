@@ -149,11 +149,11 @@ export const Footer: React.FC<FooterProps> = ({ navigate, isAdminLoggedIn = fals
 
         {/* Bottom Bar */}
         <div className="pt-8 mt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} RICH PRO. Todos los derechos reservados.</p>
+          <p>© {new Date().getFullYear()} {APP_CONFIG.storeName} — {APP_CONFIG.storeSlogan}. Todos los derechos reservados.</p>
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5 text-slate-400">
-              <Database className="w-3.5 h-3.5 text-violet-400" />
-              Supabase Database & Realtime
+              <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
+              Pagos Verificados • Activación Inmediata
             </span>
           </div>
         </div>

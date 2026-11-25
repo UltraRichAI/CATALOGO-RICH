@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import type { Product } from '../types/index.ts';
 import { formatCurrency } from '../utils/formatters.ts';
-import { getProductWhatsAppUrl } from '../utils/whatsapp.ts';
+import { getProductWhatsAppUrl, isStudentOfferProduct } from '../utils/whatsapp.ts';
 import { ProductCard } from '../components/ProductCard.tsx';
 import { useCart } from '../context/CartContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
@@ -81,15 +81,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   }
 
   const hasOffer = Boolean(product.comparePrice && product.comparePrice > product.price);
-  const officialUnitPrice = hasOffer ? product.comparePrice! : Math.round(product.price * 2.5);
-  const discountPercent = Math.round(((officialUnitPrice - product.price) / officialUnitPrice) * 100);
+  const officialUnitPrice = hasOffer ? product.comparePrice! : product.price;
+  const discountPercent = hasOffer
+    ? Math.round(((officialUnitPrice - product.price) / officialUnitPrice) * 100)
+    : 0;
   
-  const totalNetSavings = (officialUnitPrice - product.price) * quantity;
+  const totalNetSavings = hasOffer ? (officialUnitPrice - product.price) * quantity : 0;
   const currentTotal = product.price * quantity;
   const currentOfficialTotal = officialUnitPrice * quantity;
 
   const currentPayment = PAYMENT_METHODS.find((m) => m.id === selectedPaymentId) || PAYMENT_METHODS[0];
-  const isStudent = product.name.toLowerCase().includes('canva') || Boolean(product.badge?.toLowerCase().includes('universitario'));
+  const isStudent = isStudentOfferProduct(product);
   
   const waUrl = getProductWhatsAppUrl(
     product,
@@ -263,10 +265,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               )}
             </div>
 
-            {/* University Student Discount Notice */}
-            {(product.name.toLowerCase().includes('canva') || product.badge?.toLowerCase().includes('universitario')) && (
-              <div className="bg-gradient-to-r from-violet-950/60 via-indigo-950/40 to-violet-950/60 border border-violet-500/30 rounded-2xl p-4 flex items-start gap-3.5 shadow-xs">
-                <div className="w-10 h-10 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs text-lg">
+            {/* University Student Discount Notice (only when badge indicates student discount) */}
+            {isStudent && (
+              <div className="bg-gradient-to-r from-violet-950/60 via-indigo-950/40 to-cyan-950/50 border border-cyan-500/30 rounded-2xl p-4 flex items-start gap-3.5 shadow-xs">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-cyan-600 text-white flex items-center justify-center shrink-0 shadow-xs text-lg">
                   🎓
                 </div>
                 <div className="space-y-1">
@@ -274,8 +276,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     <h4 className="text-sm font-extrabold text-white">
                       Descuento Especial Alumnos Universitarios
                     </h4>
-                    <span className="text-[11px] font-black bg-violet-600 text-white px-2.5 py-0.5 rounded-md uppercase tracking-wider">
-                      S/ 5.00
+                    <span className="text-[11px] font-black bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 px-2.5 py-0.5 rounded-md uppercase tracking-wider">
+                      {formatCurrency(product.price)}
                     </span>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
@@ -295,65 +297,67 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </p>
             </div>
 
-            {/* CALCULADORA DE AHORRO COMPARATIVO (RICH PRO vs. TIENDA OFICIAL) */}
-            <div className="mt-4 p-4 rounded-2xl bg-gradient-to-br from-[#0c141e]/90 via-[#0a0f18]/80 to-[#0e1624]/90 border border-cyan-500/20 shadow-lg space-y-3">
-              <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm">📊</span>
-                  <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-                    Calculadora de Ahorro Real vs. Oficial
-                  </h4>
+            {/* CALCULADORA DE AHORRO COMPARATIVO (solo cuando existe precio oficial real configurado) */}
+            {hasOffer && (
+              <div className="mt-4 p-4 rounded-2xl bg-gradient-to-br from-[#0c141e]/90 via-[#0a0f18]/80 to-[#0e1624]/90 border border-cyan-500/25 shadow-lg space-y-3">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm">📊</span>
+                    <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                      Calculadora de Ahorro Real vs. Oficial
+                    </h4>
+                  </div>
+                  <span className="text-[10px] font-extrabold text-cyan-300 bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-500/30">
+                    Garantía {APP_CONFIG.storeName}
+                  </span>
                 </div>
-                <span className="text-[10px] font-extrabold text-cyan-300 bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-500/30">
-                  Garantía RICH PRO
-                </span>
+
+                <div className="grid grid-cols-3 gap-2 text-center pt-1">
+                  <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
+                    <span className="block text-[10px] font-semibold text-slate-400 uppercase">
+                      Tienda Oficial
+                    </span>
+                    <span className="text-sm sm:text-base font-bold text-slate-400 line-through mt-0.5 block">
+                      {formatCurrency(currentOfficialTotal)}
+                    </span>
+                    <span className="text-[9px] text-slate-500">Con tarjeta / USD</span>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl bg-violet-950/40 border border-violet-500/30">
+                    <span className="block text-[10px] font-bold text-cyan-300 uppercase">
+                      En {APP_CONFIG.storeName}
+                    </span>
+                    <span className="text-sm sm:text-base font-black text-violet-300 mt-0.5 block">
+                      {formatCurrency(currentTotal)}
+                    </span>
+                    <span className="text-[9px] text-violet-300/80">Activación oficial</span>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30">
+                    <span className="block text-[10px] font-bold text-emerald-300 uppercase">
+                      Tu Ahorro
+                    </span>
+                    <span className="text-sm sm:text-base font-black text-emerald-400 mt-0.5 block">
+                      {formatCurrency(totalNetSavings)}
+                    </span>
+                    <span className="text-[9px] font-bold text-emerald-300">
+                      -{discountPercent}% menos
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-1 flex flex-col gap-1 text-[11px] text-slate-300">
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>Sin cobros automáticos sorpresa ni suscripciones recurrentes.</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>Activación directa a tu correo oficial o personal.</span>
+                  </div>
+                </div>
               </div>
-
-              <div className="grid grid-cols-3 gap-2 text-center pt-1">
-                <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
-                  <span className="block text-[10px] font-semibold text-slate-400 uppercase">
-                    Tienda Oficial
-                  </span>
-                  <span className="text-sm sm:text-base font-bold text-slate-400 line-through mt-0.5 block">
-                    {formatCurrency(currentOfficialTotal)}
-                  </span>
-                  <span className="text-[9px] text-slate-500">Con tarjeta / USD</span>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-violet-950/40 border border-violet-500/30">
-                  <span className="block text-[10px] font-bold text-violet-300 uppercase">
-                    En RICH PRO
-                  </span>
-                  <span className="text-sm sm:text-base font-black text-violet-400 mt-0.5 block">
-                    {formatCurrency(currentTotal)}
-                  </span>
-                  <span className="text-[9px] text-violet-300/80">Activación oficial</span>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30">
-                  <span className="block text-[10px] font-bold text-emerald-300 uppercase">
-                    Tu Ahorro
-                  </span>
-                  <span className="text-sm sm:text-base font-black text-emerald-400 mt-0.5 block">
-                    {formatCurrency(totalNetSavings)}
-                  </span>
-                  <span className="text-[9px] font-bold text-emerald-300">
-                    -{discountPercent}% menos
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-1 flex flex-col gap-1 text-[11px] text-slate-300">
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span>Sin cobros automáticos sorpresa ni suscripciones recurrentes.</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span>Activación directa a tu correo oficial o personal.</span>
-                </div>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Quantity, Payment Method Selector & Action Controls */}

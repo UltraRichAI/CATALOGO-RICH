@@ -153,7 +153,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
                       <img
                         src={product.imageUrl}
                         alt={product.name}
-                        className="w-14 h-14 rounded-xl object-contain p-1 bg-[#08080d] border border-white/10 shrink-0 shadow-2xs"
+                        className="w-14 h-14 rounded-xl object-cover bg-[#08080d] border border-white/10 shrink-0 shadow-2xs"
                         referrerPolicy="no-referrer"
                         onError={(e) => {
                           (e.target as HTMLImageElement).src =

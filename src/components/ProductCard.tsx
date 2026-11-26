@@ -36,9 +36,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       onClick={() => onViewDetail(product.id)}
       className="group bg-[#11121c]/90 hover:bg-[#151724] p-4 rounded-2xl border border-white/10 hover:border-cyan-400/45 shadow-lg shadow-black/40 hover:shadow-[0_8px_30px_rgba(34,211,238,0.14),0_4px_20px_rgba(139,92,246,0.18)] transition-all duration-300 flex flex-col justify-between cursor-pointer relative overflow-hidden"
     >
-      {/* Image & Badges Container (never crops promo flyers) */}
-      <div className="aspect-square w-full bg-[#08080d] rounded-xl mb-4 relative overflow-hidden flex items-center justify-center border border-white/5 p-1.5">
-        {/* Ambient blurred backdrop so vertical/horizontal flyers blend seamlessly */}
+      {/* Image & Badges Container (fills 100% on square 1:1 images and never crops non-square flyers) */}
+      <div className="aspect-square w-full bg-[#08080d] rounded-xl mb-4 relative overflow-hidden flex items-center justify-center border border-white/5">
+        {/* Ambient blurred backdrop so non-square flyers blend seamlessly */}
         <img
           src={product.imageUrl || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80'}
           alt=""
@@ -50,7 +50,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <img
           src={product.imageUrl || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80'}
           alt={product.name}
-          className="relative z-10 w-full h-full object-contain object-center rounded-lg group-hover:scale-[1.03] transition-transform duration-500"
+          className="relative z-10 w-full h-full object-contain object-center group-hover:scale-[1.03] transition-transform duration-500"
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={(e) => {

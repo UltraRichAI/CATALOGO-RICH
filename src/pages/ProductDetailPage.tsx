@@ -179,8 +179,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       <div className="bg-[#10111d]/90 backdrop-blur-md rounded-3xl border border-white/10 p-6 sm:p-10 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         {/* Product Image Stage */}
         <div className="lg:col-span-6 flex flex-col items-center">
-          <div className="relative w-full min-h-[380px] sm:min-h-[460px] lg:min-h-[500px] bg-[#0a0b12] rounded-2xl overflow-hidden border border-white/10 shadow-inner flex items-center justify-center p-3 sm:p-5">
-            {/* Ambient blurred backdrop so any flyer/banner ratio blends seamlessly */}
+          <div className="relative w-full aspect-square max-w-[540px] bg-[#0a0b12] rounded-2xl overflow-hidden border border-white/10 shadow-inner flex items-center justify-center">
+            {/* Ambient blurred backdrop so non-square flyers blend seamlessly */}
             <img
               src={product.imageUrl || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80'}
               alt=""
@@ -189,12 +189,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               referrerPolicy="no-referrer"
             />
 
-            {/* Main crisp full-view image (never cropped or distorted) */}
+            {/* Main crisp full-view image (fills 100% on 1:1 square images, never cropped or distorted) */}
             <img
               id="product-detail-main-image"
               src={product.imageUrl || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80'}
               alt={product.name}
-              className="relative z-10 w-auto h-auto max-w-full max-h-[480px] object-contain rounded-xl shadow-md transition-all duration-300"
+              className="relative z-10 w-full h-full object-contain transition-all duration-300"
               referrerPolicy="no-referrer"
               onError={(e) => {
                 (e.target as HTMLImageElement).src =

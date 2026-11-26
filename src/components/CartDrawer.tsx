@@ -106,7 +106,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
 
   const handleWhatsAppCheckoutClick = () => {
     if (firstPurchasePromoApplied) {
-      markFirstPurchaseUsed();
+      // Defer state update so React does not synchronously overwrite a.href before navigation
+      window.setTimeout(() => {
+        markFirstPurchaseUsed();
+      }, 400);
     }
   };
 

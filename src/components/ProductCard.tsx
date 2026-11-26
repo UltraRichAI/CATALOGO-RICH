@@ -15,9 +15,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   product,
   onViewDetail,
 }) => {
-  const { addItem, isInCart } = useCart();
+  const { addItem, isInCart, firstPurchasePromoApplied, markFirstPurchaseUsed } = useCart();
   const { showToast } = useToast();
-  const waUrl = getProductWhatsAppUrl(product);
+  const waUrl = getProductWhatsAppUrl(
+    product,
+    undefined,
+    false,
+    undefined,
+    1,
+    firstPurchasePromoApplied
+  );
 
   const hasOffer = Boolean(product.comparePrice && product.comparePrice > product.price);
   const discountPercent = hasOffer
@@ -163,10 +170,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => {
+                if (firstPurchasePromoApplied) {
+                  window.setTimeout(() => {
+                    markFirstPurchaseUsed();
+                  }, 400);
+                }
+              }}
               className="w-full py-2 px-2 rounded-xl font-semibold text-xs transition-all flex items-center justify-center gap-1.5 text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 border border-violet-400/30 shadow-[0_0_12px_rgba(139,92,246,0.25)]"
             >
               <MessageCircle className="w-3.5 h-3.5 fill-current opacity-90" />
-              <span>Consultar</span>
+              <span>{firstPurchasePromoApplied ? 'Pedir -10%' : 'Consultar'}</span>
             </a>
           </div>
         </div>

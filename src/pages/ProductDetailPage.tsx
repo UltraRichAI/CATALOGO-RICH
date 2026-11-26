@@ -517,7 +517,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               rel="noopener noreferrer"
               onClick={() => {
                 if (firstPurchasePromoApplied) {
-                  markFirstPurchaseUsed();
+                  // Defer state update so React does not synchronously overwrite a.href before navigation
+                  window.setTimeout(() => {
+                    markFirstPurchaseUsed();
+                  }, 400);
                 }
               }}
               className="w-full flex items-center justify-center gap-2.5 py-4 px-5 bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-sm sm:text-base rounded-xl shadow-[0_0_25px_rgba(139,92,246,0.4)] border border-violet-400/30 transition-all active:scale-[0.99] cursor-pointer"

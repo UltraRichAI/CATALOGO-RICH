@@ -2,7 +2,7 @@ export const FIRST_PURCHASE_CODE = 'PRIMERA10';
 export const FIRST_PURCHASE_DISCOUNT_RATE = 0.1;
 export const FIRST_PURCHASE_DISCOUNT_PERCENT = 10;
 
-export const FIRST_PURCHASE_USED_KEY = 'og_rich_first_purchase_used';
+export const FIRST_PURCHASE_USED_KEY = 'og_rich_first_purchase_used_v2';
 export const FIRST_PURCHASE_ACTIVE_KEY = 'og_rich_first_purchase_active';
 
 const VALID_CODES = new Set(['PRIMERA10', 'BIENVENIDO10', '10OFF', 'OGRICH10']);

@@ -15,6 +15,7 @@ import {
   Clock,
   Star,
   Film,
+  Gift,
 } from 'lucide-react';
 import type { Product, Category } from '../types/index.ts';
 import { ProductCard } from '../components/ProductCard.tsx';
@@ -25,6 +26,9 @@ import { HeroBackgroundVideo } from '../components/HeroBackgroundVideo.tsx';
 import { PaymentAndSavingsBanner } from '../components/PaymentAndSavingsBanner.tsx';
 import { APP_CONFIG } from '../config/index.ts';
 import { getGeneralWhatsAppUrl } from '../utils/whatsapp.ts';
+import { useCart } from '../context/CartContext.tsx';
+import { useToast } from '../context/ToastContext.tsx';
+import { FIRST_PURCHASE_CODE } from '../utils/firstPurchasePromo.ts';
 
 interface HomePageProps {
   products: Product[];
@@ -41,6 +45,13 @@ export const HomePage: React.FC<HomePageProps> = ({
   isLoading,
   onNavigate,
 }) => {
+  const {
+    isFirstPurchaseEligible,
+    firstPurchasePromoApplied,
+    applyFirstPurchasePromo,
+  } = useCart();
+  const { showToast } = useToast();
+
   const waUrl = getGeneralWhatsAppUrl(
     `Hola ${APP_CONFIG.storeName}, deseo consultar sobre los productos destacados de su catálogo.`
   );
@@ -90,44 +101,89 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   return (
     <div id="home-page-container" className="space-y-12 sm:space-y-16 pb-16">
-      {/* Eye-catching Announcement Top Bar */}
-      <div className="bg-gradient-to-r from-violet-950/90 via-[#0e0e18] to-violet-950/90 border-b border-violet-500/20 text-white px-4 py-2.5 shadow-md">
+      {/* Eye-catching Announcement Top Bar with 10% First Purchase Promo */}
+      <div className="bg-gradient-to-r from-violet-950/90 via-[#0e0e18] to-cyan-950/80 border-b border-cyan-500/25 text-white px-4 py-2.5 shadow-md">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 font-bold tracking-wide text-center sm:text-left">
-            <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-violet-300"></span>
+          <div className="flex items-center gap-2 font-bold tracking-wide text-center sm:text-left flex-wrap justify-center sm:justify-start">
+            <span className="flex h-2 w-2 relative shrink-0">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-300"></span>
             </span>
-            <span className="inline-flex items-center gap-1 text-violet-300 font-extrabold uppercase">
-              <Flame className="w-3.5 h-3.5 fill-current" />
-              OFERTA ESTRELLA:
-            </span>
-            <span>
-              {showcaseProducts.length >= 2 ? (
+            {isFirstPurchaseEligible ? (
+              <>
+                <span className="inline-flex items-center gap-1 text-cyan-300 font-black uppercase">
+                  <Gift className="w-3.5 h-3.5" />
+                  10% OFF PRIMERA COMPRA:
+                </span>
+                <span>
+                  Usa el código <strong className="text-cyan-300 bg-cyan-950/80 border border-cyan-400/30 px-1.5 py-0.5 rounded font-black">{FIRST_PURCHASE_CODE}</strong> o actívalo en 1 clic y ahorra un 10% extra en todo el catálogo.
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-1 text-violet-300 font-extrabold uppercase">
+                  <Flame className="w-3.5 h-3.5 fill-current" />
+                  OFERTA ESTRELLA:
+                </span>
+                <span>
+                  {showcaseProducts.length >= 2 ? (
+                    <>
+                      {showcaseProducts[0].name} a solo <strong className="text-violet-300 underline underline-offset-2">{APP_CONFIG.currencySymbol} {showcaseProducts[0].price.toFixed(2)}</strong> y {showcaseProducts[1].name} a <strong className="text-violet-300">{APP_CONFIG.currencySymbol} {showcaseProducts[1].price.toFixed(2)}</strong> con activación inmediata.
+                    </>
+                  ) : showcaseProducts.length === 1 ? (
+                    <>
+                      {showcaseProducts[0].name} a solo <strong className="text-violet-300 underline underline-offset-2">{APP_CONFIG.currencySymbol} {showcaseProducts[0].price.toFixed(2)}</strong> con activación inmediata a tu correo.
+                    </>
+                  ) : (
+                    <>
+                      Cuentas & Suscripciones Digitales con garantía y activación inmediata por WhatsApp.
+                    </>
+                  )}
+                </span>
+              </>
+            )}
+          </div>
+
+          {isFirstPurchaseEligible ? (
+            <button
+              type="button"
+              id="btn-hero-activate-first10"
+              onClick={() => {
+                if (!firstPurchasePromoApplied) {
+                  applyFirstPurchasePromo();
+                  showToast(`¡10% OFF activado! Se aplicará automáticamente en tu pedido (${FIRST_PURCHASE_CODE}).`, 'success');
+                }
+                onNavigate('/productos');
+              }}
+              className={`shrink-0 inline-flex items-center gap-1.5 font-extrabold text-[11px] px-3 py-1 rounded-full transition-all uppercase tracking-wider cursor-pointer ${
+                firstPurchasePromoApplied
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                  : 'bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white border border-cyan-300/30 shadow-[0_0_12px_rgba(34,211,238,0.35)]'
+              }`}
+            >
+              {firstPurchasePromoApplied ? (
                 <>
-                  {showcaseProducts[0].name} a solo <strong className="text-violet-300 underline underline-offset-2">{APP_CONFIG.currencySymbol} {showcaseProducts[0].price.toFixed(2)}</strong> y {showcaseProducts[1].name} a <strong className="text-violet-300">{APP_CONFIG.currencySymbol} {showcaseProducts[1].price.toFixed(2)}</strong> con activación inmediata.
-                </>
-              ) : showcaseProducts.length === 1 ? (
-                <>
-                  {showcaseProducts[0].name} a solo <strong className="text-violet-300 underline underline-offset-2">{APP_CONFIG.currencySymbol} {showcaseProducts[0].price.toFixed(2)}</strong> con activación inmediata a tu correo.
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>-10% Activado • Ver Catálogo</span>
                 </>
               ) : (
                 <>
-                  Cuentas & Suscripciones Digitales con garantía y activación inmediata por WhatsApp.
+                  <Gift className="w-3.5 h-3.5" />
+                  <span>Activar 10% OFF</span>
                 </>
               )}
-            </span>
-          </div>
-
-          <a
-            href={waUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="shrink-0 inline-flex items-center gap-1.5 font-extrabold text-[11px] bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white border border-violet-400/30 px-3 py-1 rounded-full transition-all shadow-[0_0_12px_rgba(139,92,246,0.3)] uppercase tracking-wider"
-          >
-            <MessageCircle className="w-3 h-3 text-white fill-current" />
-            <span>Pedir por WhatsApp</span>
-          </a>
+            </button>
+          ) : (
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 inline-flex items-center gap-1.5 font-extrabold text-[11px] bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white border border-violet-400/30 px-3 py-1 rounded-full transition-all shadow-[0_0_12px_rgba(139,92,246,0.3)] uppercase tracking-wider"
+            >
+              <MessageCircle className="w-3 h-3 text-white fill-current" />
+              <span>Pedir por WhatsApp</span>
+            </a>
+          )}
         </div>
       </div>
 

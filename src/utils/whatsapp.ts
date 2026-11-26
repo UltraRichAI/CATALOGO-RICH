@@ -1,5 +1,10 @@
 import { APP_CONFIG } from '../config/index.ts';
 import { formatCurrency } from './formatters.ts';
+import {
+  FIRST_PURCHASE_CODE,
+  FIRST_PURCHASE_DISCOUNT_PERCENT,
+  calculateFirstPurchaseDiscount,
+} from './firstPurchasePromo.ts';
 import type { CartItem, Product } from '../types/index.ts';
 
 /**
@@ -30,24 +35,39 @@ export const getProductWhatsAppUrl = (
   customNumber = APP_CONFIG.whatsappNumber,
   isStudent = false,
   paymentMethod?: string,
-  quantity = 1
+  quantity = 1,
+  applyFirstPurchaseDiscount = false
 ): string => {
   const number = getCleanWhatsAppNumber(customNumber);
-  const formattedPrice = formatCurrency(product.price * quantity);
+  const subtotal = product.price * quantity;
+  const { discountAmount, finalTotal } = calculateFirstPurchaseDiscount(
+    subtotal,
+    applyFirstPurchaseDiscount
+  );
+
   const hasStudentDiscount = isStudent || isStudentOfferProduct(product);
 
   const hasSavings = Boolean(product.comparePrice && product.comparePrice > product.price);
   const unitSavings = hasSavings ? product.comparePrice! - product.price : 0;
-  const totalSavings = unitSavings * quantity;
-  const savingsPercent = hasSavings ? Math.round((unitSavings / product.comparePrice!) * 100) : 0;
+  const totalSavings = unitSavings * quantity + discountAmount;
+  const totalOfficial = (hasSavings ? product.comparePrice! : product.price) * quantity;
+  const savingsPercent =
+    totalOfficial > 0 ? Math.round((totalSavings / totalOfficial) * 100) : 0;
 
   const message = [
     `Hola ${APP_CONFIG.storeName}, deseo adquirir la siguiente suscripción:`,
     '',
     `📌 *${product.name}*` + (quantity > 1 ? ` (x${quantity} unidades)` : ''),
-    `💰 Total: *${formattedPrice}*` + (quantity > 1 ? ` (${formatCurrency(product.price)} c/u)` : ''),
-    hasSavings
-      ? `🔥 *Ahorro con ${APP_CONFIG.storeName}:* ${formatCurrency(totalSavings)} (${savingsPercent}% de ahorro vs. oficial)`
+    applyFirstPurchaseDiscount && discountAmount > 0
+      ? `🧾 Subtotal: ${formatCurrency(subtotal)}`
+      : '',
+    applyFirstPurchaseDiscount && discountAmount > 0
+      ? `🎁 *Descuento Primera Compra (-${FIRST_PURCHASE_DISCOUNT_PERCENT}%):* -${formatCurrency(discountAmount)} (Código: ${FIRST_PURCHASE_CODE})`
+      : '',
+    `💰 *Total a pagar:* *${formatCurrency(finalTotal)}*` +
+      (quantity > 1 && !applyFirstPurchaseDiscount ? ` (${formatCurrency(product.price)} c/u)` : ''),
+    hasSavings || discountAmount > 0
+      ? `🔥 *Ahorro total con ${APP_CONFIG.storeName}:* ${formatCurrency(totalSavings)} (${savingsPercent}% de ahorro)`
       : '',
     paymentMethod ? `💳 *Método de pago preferido:* *${paymentMethod}*` : '',
     hasStudentDiscount
@@ -55,6 +75,9 @@ export const getProductWhatsAppUrl = (
       : '',
     product.duration ? `⏳ *Duración:* ${product.duration}` : '',
     product.category ? `🏷️ *Categoría:* ${product.category}` : '',
+    applyFirstPurchaseDiscount
+      ? `_(Promoción sujeta a validación de primera compra)_`
+      : '',
     '',
     `¿Me pueden brindar los datos para realizar el pago por *${paymentMethod || 'Yape/Plin'}* y recibir mi activación inmediata? ¡Muchas gracias!`
   ]
@@ -70,12 +93,17 @@ export const getProductWhatsAppUrl = (
 export const getCartWhatsAppUrl = (
   items: CartItem[],
   customNumber = APP_CONFIG.whatsappNumber,
-  paymentMethod?: string
+  paymentMethod?: string,
+  applyFirstPurchaseDiscount = false
 ): string => {
   const number = getCleanWhatsAppNumber(customNumber);
-  const total = items.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
+  const subtotal = items.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
+  const { discountAmount, finalTotal } = calculateFirstPurchaseDiscount(
+    subtotal,
+    applyFirstPurchaseDiscount
+  );
 
-  // Calculate total savings across all items that have a valid comparePrice
+  // Calculate total savings across all items + first purchase promo
   const totalOfficial = items.reduce((acc, item) => {
     const regular = item.product.comparePrice && item.product.comparePrice > item.product.price
       ? item.product.comparePrice
@@ -83,7 +111,7 @@ export const getCartWhatsAppUrl = (
     return acc + regular * item.quantity;
   }, 0);
 
-  const totalSavings = totalOfficial - total;
+  const totalSavings = Math.max(0, totalOfficial - finalTotal);
   const savingsPercent = totalOfficial > 0 ? Math.round((totalSavings / totalOfficial) * 100) : 0;
 
   const productLines = items.map(
@@ -96,11 +124,20 @@ export const getCartWhatsAppUrl = (
     '',
     ...productLines,
     '',
-    `💰 *Total a pagar:* *${formatCurrency(total)}*`,
+    applyFirstPurchaseDiscount && discountAmount > 0
+      ? `🧾 Subtotal: ${formatCurrency(subtotal)}`
+      : '',
+    applyFirstPurchaseDiscount && discountAmount > 0
+      ? `🎁 *Descuento Primera Compra (-${FIRST_PURCHASE_DISCOUNT_PERCENT}%):* -${formatCurrency(discountAmount)} (Código: ${FIRST_PURCHASE_CODE})`
+      : '',
+    `💰 *Total a pagar:* *${formatCurrency(finalTotal)}*`,
     totalSavings > 0
-      ? `🔥 *Ahorro Total con ${APP_CONFIG.storeName}:* *${formatCurrency(totalSavings)}* (${savingsPercent}% de descuento vs. oficial)`
+      ? `🔥 *Ahorro Total con ${APP_CONFIG.storeName}:* *${formatCurrency(totalSavings)}* (${savingsPercent}% de descuento)`
       : '',
     paymentMethod ? `💳 *Método de pago seleccionado:* *${paymentMethod}*` : '',
+    applyFirstPurchaseDiscount
+      ? `_(Promoción sujeta a validación de primera compra)_`
+      : '',
     '',
     `Por favor facilítenme los datos para realizar la transferencia por *${paymentMethod || 'Yape / Plin'}* y coordinar la activación de mis accesos. ¡Muchas gracias!`
   ]

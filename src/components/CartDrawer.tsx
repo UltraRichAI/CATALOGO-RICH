@@ -12,10 +12,18 @@ import {
   ShieldCheck,
   CheckCircle2,
   CreditCard,
+  Gift,
+  Tag,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext.tsx';
+import { useToast } from '../context/ToastContext.tsx';
 import { formatCurrency } from '../utils/formatters.ts';
 import { getCartWhatsAppUrl } from '../utils/whatsapp.ts';
+import {
+  FIRST_PURCHASE_CODE,
+  FIRST_PURCHASE_DISCOUNT_PERCENT,
+  isValidFirstPurchaseCode,
+} from '../utils/firstPurchasePromo.ts';
 import { PAYMENT_METHODS } from '../data/paymentMethods.ts';
 import { APP_CONFIG } from '../config/index.ts';
 
@@ -33,13 +41,23 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
     clearCart,
     totalItems,
     totalAmount,
+    isFirstPurchaseEligible,
+    firstPurchasePromoApplied,
+    firstPurchaseDiscountAmount,
+    finalTotalAmount,
+    applyFirstPurchasePromo,
+    removeFirstPurchasePromo,
+    markFirstPurchaseUsed,
   } = useCart();
+  const { showToast } = useToast();
 
   const [selectedPaymentId, setSelectedPaymentId] = useState<string>('yape');
+  const [couponInput, setCouponInput] = useState<string>('');
+  const [couponError, setCouponError] = useState<string | null>(null);
 
   if (!isCartOpen) return null;
 
-  // Calculadora de Ahorro Total (RICH PRO vs. Precios Oficiales)
+  // Calculadora de Ahorro Total (OG. RICH vs. Precios Oficiales + Descuento Primera Compra)
   const totalOfficialPrice = items.reduce((acc, item) => {
     const regular = item.product.comparePrice && item.product.comparePrice > item.product.price
       ? item.product.comparePrice
@@ -47,11 +65,50 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
     return acc + regular * item.quantity;
   }, 0);
 
-  const totalSavings = Math.max(0, totalOfficialPrice - totalAmount);
-  const savingsPercent = totalOfficialPrice > 0 ? Math.round((totalSavings / totalOfficialPrice) * 100) : 0;
+  const totalSavings = Math.max(0, totalOfficialPrice - finalTotalAmount);
+  const savingsPercent =
+    totalOfficialPrice > 0 ? Math.round((totalSavings / totalOfficialPrice) * 100) : 0;
 
   const currentPayment = PAYMENT_METHODS.find((m) => m.id === selectedPaymentId) || PAYMENT_METHODS[0];
-  const waCheckoutUrl = getCartWhatsAppUrl(items, undefined, currentPayment.name);
+  const waCheckoutUrl = getCartWhatsAppUrl(
+    items,
+    undefined,
+    currentPayment.name,
+    firstPurchasePromoApplied
+  );
+
+  const handleApplyCouponSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCouponError(null);
+    if (!isFirstPurchaseEligible) {
+      setCouponError('El cupón de primera compra ya fue utilizado en este dispositivo.');
+      return;
+    }
+    if (!couponInput.trim()) {
+      setCouponError(`Ingresa el código ${FIRST_PURCHASE_CODE} o usa el botón de activar.`);
+      return;
+    }
+    if (isValidFirstPurchaseCode(couponInput)) {
+      applyFirstPurchasePromo();
+      setCouponInput('');
+      showToast(`¡${FIRST_PURCHASE_DISCOUNT_PERCENT}% de descuento por primera compra aplicado!`, 'success');
+    } else {
+      setCouponError(`Código no válido. Usa ${FIRST_PURCHASE_CODE} para tu 10% OFF.`);
+    }
+  };
+
+  const handleOneClickActivate = () => {
+    setCouponError(null);
+    if (applyFirstPurchasePromo()) {
+      showToast(`¡${FIRST_PURCHASE_DISCOUNT_PERCENT}% OFF por primera compra activado!`, 'success');
+    }
+  };
+
+  const handleWhatsAppCheckoutClick = () => {
+    if (firstPurchasePromoApplied) {
+      markFirstPurchaseUsed();
+    }
+  };
 
   return (
     <div
@@ -107,6 +164,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
               <p className="text-xs text-slate-400 mt-1 max-w-[240px] leading-relaxed">
                 Explora el catálogo y agrega tus suscripciones favoritas para consultar y activar al instante.
               </p>
+              {isFirstPurchaseEligible && (
+                <div className="mt-4 px-3 py-1.5 rounded-xl bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold flex items-center gap-1.5">
+                  <Gift className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <span>Tienes 10% OFF en tu primera compra ({FIRST_PURCHASE_CODE})</span>
+                </div>
+              )}
               <button
                 type="button"
                 id="btn-empty-cart-catalog"
@@ -229,6 +292,104 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
                 })}
               </div>
 
+              {/* PROMOCIÓN 10% OFF PRIMERA COMPRA */}
+              <div className="pt-4 space-y-2.5">
+                {isFirstPurchaseEligible ? (
+                  firstPurchasePromoApplied ? (
+                    <div
+                      id="cart-first-purchase-active"
+                      className="p-3.5 rounded-2xl bg-gradient-to-r from-cyan-950/70 via-[#0d1424] to-violet-950/70 border border-cyan-400/40 shadow-[0_0_18px_rgba(34,211,238,0.16)] flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 flex items-center justify-center shrink-0">
+                          <Gift className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs font-extrabold text-white">
+                              10% OFF Primera Compra
+                            </span>
+                            <span className="text-[9px] font-black uppercase bg-cyan-400/20 text-cyan-300 border border-cyan-400/30 px-1.5 py-0.5 rounded">
+                              {FIRST_PURCHASE_CODE}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-cyan-300 font-semibold mt-0.5">
+                            Descuento aplicado: -{formatCurrency(firstPurchaseDiscountAmount)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={removeFirstPurchasePromo}
+                        className="text-[11px] font-bold text-slate-400 hover:text-rose-300 px-2 py-1 rounded-lg hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  ) : (
+                    <div
+                      id="cart-first-purchase-offer"
+                      className="p-3.5 rounded-2xl bg-gradient-to-r from-violet-950/50 via-[#101222] to-cyan-950/40 border border-cyan-500/30 space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Gift className="w-4 h-4 text-cyan-400 shrink-0" />
+                          <div>
+                            <p className="text-xs font-extrabold text-white leading-tight">
+                              ¿Es tu primera compra? Obtén 10% OFF
+                            </p>
+                            <p className="text-[10px] text-slate-400">
+                              Actívalo en 1 clic o ingresa <strong className="text-cyan-300">{FIRST_PURCHASE_CODE}</strong>
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          id="btn-cart-activate-first10"
+                          onClick={handleOneClickActivate}
+                          className="shrink-0 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white text-[11px] font-black shadow-[0_0_12px_rgba(34,211,238,0.3)] transition-all active:scale-95 cursor-pointer"
+                        >
+                          Activar -10%
+                        </button>
+                      </div>
+
+                      <form onSubmit={handleApplyCouponSubmit} className="flex items-center gap-2">
+                        <div className="relative flex-1">
+                          <Tag className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="text"
+                            value={couponInput}
+                            onChange={(e) => {
+                              setCouponInput(e.target.value);
+                              if (couponError) setCouponError(null);
+                            }}
+                            placeholder={`Código de cupón (${FIRST_PURCHASE_CODE})`}
+                            className="w-full pl-8 pr-3 py-1.5 bg-[#08080d] border border-white/10 rounded-xl text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400 uppercase"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          className="px-3 py-1.5 bg-white/10 hover:bg-white/15 border border-white/10 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                        >
+                          Aplicar
+                        </button>
+                      </form>
+
+                      {couponError && (
+                        <p className="text-[10px] text-rose-400 font-medium">{couponError}</p>
+                      )}
+                    </div>
+                  )
+                ) : (
+                  <div className="px-3 py-2 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] text-slate-400 flex items-center gap-2">
+                    <Gift className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span>Ya utilizaste tu cupón de primera compra en este dispositivo.</span>
+                  </div>
+                )}
+              </div>
+
               {/* CALCULADORA DE AHORRO REAL (Rich Banner) */}
               {totalSavings > 0 && (
                 <div className="mt-4 p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/70 via-[#0b1a13] to-teal-950/60 border border-emerald-500/30 shadow-[0_0_20px_rgba(16,185,129,0.12)]">
@@ -242,7 +403,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
                           <span>Ahorras {formatCurrency(totalSavings)} con {APP_CONFIG.storeName}</span>
                         </div>
                         <p className="text-[11px] text-emerald-300/90 leading-tight mt-0.5">
-                          {savingsPercent}% de descuento respecto a las suscripciones oficiales
+                          {savingsPercent}% de descuento total en tu pedido
                         </p>
                       </div>
                     </div>
@@ -281,7 +442,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
                       >
                         <div className="flex items-center justify-between w-full mb-1">
                           <div className="flex items-center gap-1.5">
-                            {/* Color Dot / Icon Indicator */}
                             <span
                               className={`w-2.5 h-2.5 rounded-full bg-gradient-to-r ${method.color} shadow-xs`}
                             />
@@ -332,7 +492,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
           <div className="p-5 bg-[#0e0f18] border-t border-white/10 space-y-3.5">
             {/* Price Breakdown */}
             <div className="space-y-1.5">
-              {totalSavings > 0 && (
+              {totalOfficialPrice > totalAmount && (
                 <div className="flex items-center justify-between text-slate-400 text-xs">
                   <span>Precio Regular Oficial:</span>
                   <span className="line-through text-slate-500 font-semibold">
@@ -340,10 +500,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
                   </span>
                 </div>
               )}
-              {totalSavings > 0 && (
-                <div className="flex items-center justify-between text-emerald-400 text-xs font-semibold">
-                  <span>Ahorro {APP_CONFIG.storeName}:</span>
-                  <span>-{formatCurrency(totalSavings)} ({savingsPercent}%)</span>
+              <div className="flex items-center justify-between text-slate-300 text-xs">
+                <span>Subtotal:</span>
+                <span className="font-semibold">{formatCurrency(totalAmount)}</span>
+              </div>
+              {firstPurchasePromoApplied && firstPurchaseDiscountAmount > 0 && (
+                <div className="flex items-center justify-between text-cyan-300 text-xs font-bold">
+                  <span className="flex items-center gap-1">
+                    <Gift className="w-3.5 h-3.5 text-cyan-400" />
+                    Primera Compra (-{FIRST_PURCHASE_DISCOUNT_PERCENT}%):
+                  </span>
+                  <span>-{formatCurrency(firstPurchaseDiscountAmount)}</span>
                 </div>
               )}
               <div className="flex items-center justify-between font-bold text-white text-base pt-2 border-t border-white/10">
@@ -353,9 +520,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
                     Pago vía {currentPayment.name}
                   </span>
                 </div>
-                <div className="text-right">
+                <div className="text-right flex items-baseline gap-2">
+                  {firstPurchasePromoApplied && firstPurchaseDiscountAmount > 0 && (
+                    <span className="text-xs text-slate-500 line-through font-semibold">
+                      {formatCurrency(totalAmount)}
+                    </span>
+                  )}
                   <span className="text-2xl font-black text-violet-400 tracking-tight">
-                    {formatCurrency(totalAmount)}
+                    {formatCurrency(finalTotalAmount)}
                   </span>
                 </div>
               </div>
@@ -367,10 +539,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
               href={waCheckoutUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={handleWhatsAppCheckoutClick}
               className="w-full py-3.5 px-4 bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-sm rounded-xl shadow-[0_0_25px_rgba(139,92,246,0.4)] border border-violet-400/30 flex items-center justify-center gap-2 transition-all active:scale-[0.99] cursor-pointer"
             >
               <MessageCircle className="w-5 h-5 fill-current" />
-              <span>Pedir por WhatsApp ({currentPayment.name})</span>
+              <span>
+                Pedir por WhatsApp ({formatCurrency(finalTotalAmount)})
+              </span>
             </a>
 
             <div className="flex items-center justify-center gap-3 text-[10px] text-slate-400 font-medium">

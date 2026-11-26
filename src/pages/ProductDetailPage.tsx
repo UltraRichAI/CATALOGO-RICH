@@ -15,10 +15,16 @@ import {
   Zap,
   TrendingDown,
   CreditCard,
+  Gift,
 } from 'lucide-react';
 import type { Product } from '../types/index.ts';
 import { formatCurrency } from '../utils/formatters.ts';
 import { getProductWhatsAppUrl, isStudentOfferProduct } from '../utils/whatsapp.ts';
+import {
+  FIRST_PURCHASE_CODE,
+  FIRST_PURCHASE_DISCOUNT_PERCENT,
+  calculateFirstPurchaseDiscount,
+} from '../utils/firstPurchasePromo.ts';
 import { ProductCard } from '../components/ProductCard.tsx';
 import { useCart } from '../context/CartContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
@@ -41,7 +47,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [quantity, setQuantity] = useState(1);
   const [copiedLink, setCopiedLink] = useState(false);
   const [selectedPaymentId, setSelectedPaymentId] = useState<string>('yape');
-  const { addItem, isInCart } = useCart();
+  const {
+    addItem,
+    isInCart,
+    isFirstPurchaseEligible,
+    firstPurchasePromoApplied,
+    applyFirstPurchasePromo,
+    removeFirstPurchasePromo,
+    markFirstPurchaseUsed,
+  } = useCart();
   const { showToast } = useToast();
 
   const product = products.find((p) => p.id === productId);
@@ -89,6 +103,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const totalNetSavings = hasOffer ? (officialUnitPrice - product.price) * quantity : 0;
   const currentTotal = product.price * quantity;
   const currentOfficialTotal = officialUnitPrice * quantity;
+  const { discountAmount: firstPurchaseSaving, finalTotal: discountedFinalTotal } =
+    calculateFirstPurchaseDiscount(currentTotal, firstPurchasePromoApplied);
 
   const currentPayment = PAYMENT_METHODS.find((m) => m.id === selectedPaymentId) || PAYMENT_METHODS[0];
   const isStudent = isStudentOfferProduct(product);
@@ -98,7 +114,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     APP_CONFIG.whatsappNumber,
     isStudent,
     currentPayment.name,
-    quantity
+    quantity,
+    firstPurchasePromoApplied
   );
 
   const handleAddToCart = () => {
@@ -439,17 +456,76 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </div>
             </div>
 
+            {/* 10% OFF PRIMERA COMPRA TOGGLE */}
+            {isFirstPurchaseEligible && (
+              <div
+                className={`p-3 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
+                  firstPurchasePromoApplied
+                    ? 'bg-gradient-to-r from-cyan-950/60 via-[#0d1424] to-violet-950/60 border-cyan-400/45 shadow-[0_0_15px_rgba(34,211,238,0.16)]'
+                    : 'bg-white/[0.03] border-cyan-500/25 hover:border-cyan-400/40'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 flex items-center justify-center shrink-0">
+                    <Gift className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs font-extrabold text-white">
+                        {firstPurchasePromoApplied
+                          ? `${FIRST_PURCHASE_DISCOUNT_PERCENT}% OFF Primera Compra activo`
+                          : `¿Es tu primera compra? Obtén ${FIRST_PURCHASE_DISCOUNT_PERCENT}% OFF`}
+                      </span>
+                      <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+                        {FIRST_PURCHASE_CODE}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-300">
+                      {firstPurchasePromoApplied
+                        ? `Ahorras ${formatCurrency(firstPurchaseSaving)} extra · Pagas ${formatCurrency(discountedFinalTotal)}`
+                        : `Actívalo y paga solo ${formatCurrency(calculateFirstPurchaseDiscount(currentTotal, true).finalTotal)}`}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  id="btn-detail-toggle-first10"
+                  onClick={() => {
+                    if (firstPurchasePromoApplied) {
+                      removeFirstPurchasePromo();
+                    } else if (applyFirstPurchasePromo()) {
+                      showToast('¡10% OFF por primera compra activado!', 'success');
+                    }
+                  }}
+                  className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer active:scale-95 ${
+                    firstPurchasePromoApplied
+                      ? 'bg-white/10 hover:bg-white/15 text-slate-200 border border-white/15'
+                      : 'bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white shadow-[0_0_12px_rgba(34,211,238,0.28)]'
+                  }`}
+                >
+                  {firstPurchasePromoApplied ? 'Quitar' : 'Activar -10%'}
+                </button>
+              </div>
+            )}
+
             {/* Direct WhatsApp Consultation Button with payment method tag */}
             <a
               id="btn-detail-wa-inquiry"
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => {
+                if (firstPurchasePromoApplied) {
+                  markFirstPurchaseUsed();
+                }
+              }}
               className="w-full flex items-center justify-center gap-2.5 py-4 px-5 bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-sm sm:text-base rounded-xl shadow-[0_0_25px_rgba(139,92,246,0.4)] border border-violet-400/30 transition-all active:scale-[0.99] cursor-pointer"
             >
               <MessageCircle className="w-5 h-5 fill-current" />
               <span>
-                Pedir por WhatsApp con {currentPayment.name} ({formatCurrency(currentTotal)})
+                Pedir por WhatsApp con {currentPayment.name} ({formatCurrency(discountedFinalTotal)}
+                {firstPurchasePromoApplied ? ' · -10%' : ''})
               </span>
             </a>
 

@@ -32,6 +32,8 @@ import {
   ArrowLeftRight,
   Star,
   Eye,
+  PackageCheck,
+  PackageX,
 } from 'lucide-react';
 import { supabase, supabaseService, isSupabaseConfigured, generateId } from '../lib/supabase.ts';
 import type { Product, Category } from '../types/index.ts';
@@ -103,6 +105,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   // Product Filter
   const [productSearch, setProductSearch] = useState('');
   const [productCategoryFilter, setProductCategoryFilter] = useState('');
+  const [productStockFilter, setProductStockFilter] = useState<'all' | 'in_stock' | 'out_of_stock'>('all');
 
   // Product Modal State
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
@@ -120,6 +123,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     badge: '',
     active: true,
     featured: false,
+    outOfStock: false,
   });
 
   // Category Modal State
@@ -324,6 +328,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       badge: '',
       active: true,
       featured: false,
+      outOfStock: false,
     });
     setIsProductModalOpen(true);
   };
@@ -341,6 +346,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       badge: product.badge || '',
       active: product.active,
       featured: product.featured,
+      outOfStock: Boolean(product.outOfStock),
     });
     setIsProductModalOpen(true);
   };
@@ -409,6 +415,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         badge: productForm.badge.trim() || undefined,
         active: productForm.active,
         featured: productForm.featured,
+        outOfStock: productForm.outOfStock,
       });
 
       // Optimistic instant response: close modal and show toast immediately
@@ -429,17 +436,30 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
-  const handleToggleProductStatus = async (product: Product, field: 'active' | 'featured') => {
+  const handleToggleProductStatus = async (
+    product: Product,
+    field: 'active' | 'featured' | 'outOfStock'
+  ) => {
     try {
+      const nextVal = !product[field];
       await supabaseService.saveProduct({
         ...product,
-        [field]: !product[field],
+        [field]: nextVal,
       });
       await onDataChanged();
-      showToast(
-        `Producto ${field === 'active' ? (product.active ? 'ocultado' : 'activado') : (product.featured ? 'removido de destacados' : 'marcado como destacado')}`,
-        'success'
-      );
+      if (field === 'outOfStock') {
+        showToast(
+          nextVal
+            ? `"${product.name}" marcado como SIN STOCK (Agotado)`
+            : `"${product.name}" disponible nuevamente EN STOCK`,
+          nextVal ? 'info' : 'success'
+        );
+      } else {
+        showToast(
+          `Producto ${field === 'active' ? (product.active ? 'ocultado' : 'activado') : (product.featured ? 'removido de destacados' : 'marcado como destacado')}`,
+          'success'
+        );
+      }
     } catch (err) {
       showToast('Error al actualizar estado', 'error');
     }
@@ -648,11 +668,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     if (productCategoryFilter && p.category !== productCategoryFilter) {
       return false;
     }
+    if (productStockFilter === 'in_stock' && p.outOfStock) {
+      return false;
+    }
+    if (productStockFilter === 'out_of_stock' && !p.outOfStock) {
+      return false;
+    }
     return true;
   });
 
   const totalProducts = products.length;
   const activeProducts = products.filter((p) => p.active).length;
+  const outOfStockProducts = products.filter((p) => p.outOfStock).length;
   const featuredProducts = products.filter((p) => p.featured).length;
   const offerProducts = products.filter((p) => p.comparePrice && p.comparePrice > p.price).length;
   const totalCategories = categories.length;
@@ -712,7 +739,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
         <div className="bg-[#10111d]/90 backdrop-blur-md p-4 rounded-2xl border border-white/10 shadow-lg">
           <div className="text-xs font-bold text-violet-400 uppercase tracking-wider">Activos Públicos</div>
-          <div className="text-2xl font-extrabold text-violet-300 mt-1">{activeProducts}</div>
+          <div className="flex items-baseline gap-2 mt-1">
+            <div className="text-2xl font-extrabold text-violet-300">{activeProducts}</div>
+            {outOfStockProducts > 0 && (
+              <span className="text-[10px] font-black text-rose-300 bg-rose-950/70 border border-rose-500/40 px-1.5 py-0.5 rounded uppercase">
+                {outOfStockProducts} sin stock
+              </span>
+            )}
+          </div>
           <div className="text-[11px] text-slate-500 mt-0.5">Visibles en catálogo</div>
         </div>
 
@@ -723,9 +757,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         </div>
 
         <div className="bg-[#10111d]/90 backdrop-blur-md p-4 rounded-2xl border border-white/10 shadow-lg">
-          <div className="text-xs font-bold text-rose-400 uppercase tracking-wider">Ofertas Especiales</div>
-          <div className="text-2xl font-extrabold text-rose-300 mt-1">{offerProducts}</div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Con descuento visible</div>
+          <div className="text-xs font-bold text-rose-400 uppercase tracking-wider">Sin Stock</div>
+          <div className="text-2xl font-extrabold text-rose-300 mt-1">{outOfStockProducts}</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">
+            {offerProducts} ofertas activas
+          </div>
         </div>
 
         <div className="bg-[#10111d]/90 backdrop-blur-md p-4 rounded-2xl border border-white/10 shadow-lg col-span-2 lg:col-span-1">
@@ -927,6 +963,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   </option>
                 ))}
               </select>
+
+              <select
+                value={productStockFilter}
+                onChange={(e) => setProductStockFilter(e.target.value as 'all' | 'in_stock' | 'out_of_stock')}
+                className="w-full sm:w-auto px-3 py-2 text-xs bg-[#0a0b12] border border-white/10 rounded-xl text-slate-200 focus:outline-none focus:ring-2 focus:ring-violet-500"
+              >
+                <option value="all" className="bg-[#0a0b12] text-slate-200">Todo el stock</option>
+                <option value="in_stock" className="bg-[#0a0b12] text-slate-200">Solo En Stock</option>
+                <option value="out_of_stock" className="bg-[#0a0b12] text-slate-200">Solo Sin Stock</option>
+              </select>
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 flex-wrap">
@@ -981,14 +1027,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     <th className="px-4 py-3.5">Precio Regular</th>
                     <th className="px-4 py-3.5 text-center">Hero Portada</th>
                     <th className="px-4 py-3.5 text-center">Destacado</th>
-                    <th className="px-4 py-3.5 text-center">Estado</th>
+                    <th className="px-4 py-3.5 text-center">Stock</th>
+                    <th className="px-4 py-3.5 text-center">Visibilidad</th>
                     <th className="px-4 py-3.5 text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
                   {filteredAdminProducts.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="text-center py-10 text-slate-500">
+                      <td colSpan={9} className="text-center py-10 text-slate-500">
                         No hay productos registrados con este criterio.
                       </td>
                     </tr>
@@ -998,12 +1045,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       const isTop2 = bestSellerIds[1] === p.id;
 
                       return (
-                        <tr key={p.id} className="hover:bg-white/[0.02] transition-colors">
+                        <tr key={p.id} className={`hover:bg-white/[0.02] transition-colors ${p.outOfStock ? 'bg-rose-950/10' : ''}`}>
                           <td className="px-4 py-3 flex items-center gap-3">
                             <img
                               src={p.imageUrl}
                               alt={p.name}
-                              className="w-10 h-10 rounded-lg object-cover bg-[#0a0b12] border border-white/10 shrink-0"
+                              className={`w-10 h-10 rounded-lg object-cover bg-[#0a0b12] border border-white/10 shrink-0 ${p.outOfStock ? 'opacity-50 grayscale' : ''}`}
                               referrerPolicy="no-referrer"
                               onError={(e) => {
                                 (e.target as HTMLImageElement).src =
@@ -1011,8 +1058,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                               }}
                             />
                             <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-bold text-white truncate max-w-[200px]">{p.name}</span>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className={`font-bold truncate max-w-[200px] ${p.outOfStock ? 'text-slate-300' : 'text-white'}`}>{p.name}</span>
+                                {p.outOfStock && (
+                                  <span className="shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-rose-600 text-white text-[9px] font-black rounded uppercase tracking-wider">
+                                    SIN STOCK
+                                  </span>
+                                )}
                                 {isTop1 && (
                                   <span className="shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-rose-500 text-white text-[9px] font-black rounded uppercase">
                                     <Flame className="w-2.5 h-2.5 fill-current" /> Top 1 Hero
@@ -1097,14 +1149,41 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         <td className="px-4 py-3 text-center">
                           <button
                             type="button"
+                            id={`btn-toggle-stock-${p.id}`}
+                            onClick={() => handleToggleProductStatus(p, 'outOfStock')}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-all ${
+                              p.outOfStock
+                                ? 'bg-rose-950/80 text-rose-300 border border-rose-500/50 hover:bg-rose-900/80'
+                                : 'bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-900/60'
+                            }`}
+                            title={p.outOfStock ? 'Marcar como En Stock' : 'Marcar como Sin Stock'}
+                          >
+                            {p.outOfStock ? (
+                              <>
+                                <PackageX className="w-3 h-3" />
+                                <span>Sin Stock</span>
+                              </>
+                            ) : (
+                              <>
+                                <PackageCheck className="w-3 h-3" />
+                                <span>En Stock</span>
+                              </>
+                            )}
+                          </button>
+                        </td>
+
+                        <td className="px-4 py-3 text-center">
+                          <button
+                            type="button"
                             onClick={() => handleToggleProductStatus(p, 'active')}
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-colors ${
                               p.active
                                 ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/30'
                                 : 'bg-white/5 text-slate-400 border border-white/10'
                             }`}
+                            title={p.active ? 'Ocultar del catálogo público' : 'Mostrar en catálogo público'}
                           >
-                            {p.active ? 'Disponible' : 'Pausado'}
+                            {p.active ? 'Visible' : 'Oculto'}
                           </button>
                         </td>
 
@@ -1599,25 +1678,53 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2 flex items-center gap-6">
-                <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-300">
-                  <input
-                    type="checkbox"
-                    checked={productForm.active}
-                    onChange={(e) => setProductForm({ ...productForm, active: e.target.checked })}
-                    className="w-4 h-4 rounded text-violet-600 focus:ring-violet-500 bg-[#0a0b12] border-white/20"
-                  />
-                  <span>Disponible para compra</span>
-                </label>
+              <div className="pt-2 space-y-3">
+                <div className="flex flex-wrap items-center gap-5">
+                  <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={productForm.active}
+                      onChange={(e) => setProductForm({ ...productForm, active: e.target.checked })}
+                      className="w-4 h-4 rounded text-violet-600 focus:ring-violet-500 bg-[#0a0b12] border-white/20"
+                    />
+                    <span>Visible en catálogo</span>
+                  </label>
 
-                <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-300">
+                  <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={productForm.featured}
+                      onChange={(e) => setProductForm({ ...productForm, featured: e.target.checked })}
+                      className="w-4 h-4 rounded text-amber-500 focus:ring-amber-500 bg-[#0a0b12] border-white/20"
+                    />
+                    <span>Destacar en portada</span>
+                  </label>
+                </div>
+
+                {/* Out of Stock Toggle Box */}
+                <label
+                  className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                    productForm.outOfStock
+                      ? 'bg-rose-950/40 border-rose-500/50 text-rose-200'
+                      : 'bg-[#0a0b12] border-white/10 text-slate-300 hover:border-white/20'
+                  }`}
+                >
                   <input
                     type="checkbox"
-                    checked={productForm.featured}
-                    onChange={(e) => setProductForm({ ...productForm, featured: e.target.checked })}
-                    className="w-4 h-4 rounded text-amber-500 focus:ring-amber-500 bg-[#0a0b12] border-white/20"
+                    id="product-form-out-of-stock"
+                    checked={productForm.outOfStock}
+                    onChange={(e) => setProductForm({ ...productForm, outOfStock: e.target.checked })}
+                    className="w-4 h-4 mt-0.5 rounded text-rose-600 focus:ring-rose-500 bg-[#0a0b12] border-white/20 shrink-0"
                   />
-                  <span>Destacar en portada</span>
+                  <div>
+                    <div className="font-extrabold flex items-center gap-1.5">
+                      <PackageX className={`w-3.5 h-3.5 ${productForm.outOfStock ? 'text-rose-400' : 'text-slate-400'}`} />
+                      <span>Marcar como SIN STOCK (Agotado)</span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                      El producto seguirá visible en tu tienda con la etiqueta <strong className="text-rose-300">SIN STOCK</strong> y sin opción de agregar al carrito.
+                    </p>
+                  </div>
                 </label>
               </div>
 

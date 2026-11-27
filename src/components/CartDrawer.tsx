@@ -14,6 +14,7 @@ import {
   CreditCard,
   Gift,
   Tag,
+  PackageX,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
@@ -26,12 +27,14 @@ import {
 } from '../utils/firstPurchasePromo.ts';
 import { PAYMENT_METHODS } from '../data/paymentMethods.ts';
 import { APP_CONFIG } from '../config/index.ts';
+import type { Product } from '../types/index.ts';
 
 interface CartDrawerProps {
+  products?: Product[];
   onNavigateToCatalog: () => void;
 }
 
-export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) => {
+export const CartDrawer: React.FC<CartDrawerProps> = ({ products = [], onNavigateToCatalog }) => {
   const {
     items,
     isCartOpen,
@@ -68,6 +71,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
   const totalSavings = Math.max(0, totalOfficialPrice - finalTotalAmount);
   const savingsPercent =
     totalOfficialPrice > 0 ? Math.round((totalSavings / totalOfficialPrice) * 100) : 0;
+
+  const liveProductMap = new Map(products.map((p) => [p.id, p]));
+  const isItemOutOfStock = (product: Product): boolean => {
+    const live = liveProductMap.get(product.id);
+    return Boolean(live ? live.outOfStock : product.outOfStock);
+  };
+  const hasOutOfStockItems = items.some((item) => isItemOutOfStock(item.product));
 
   const currentPayment = PAYMENT_METHODS.find((m) => m.id === selectedPaymentId) || PAYMENT_METHODS[0];
   const waCheckoutUrl = getCartWhatsAppUrl(
@@ -209,17 +219,24 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
                 {items.map(({ product, quantity }) => {
                   const hasUnitSavings = product.comparePrice && product.comparePrice > product.price;
                   const unitSavings = hasUnitSavings ? (product.comparePrice! - product.price) * quantity : 0;
+                  const itemOutOfStock = isItemOutOfStock(product);
 
                   return (
                     <div
                       key={product.id}
                       id={`cart-item-${product.id}`}
-                      className="p-3 bg-white/[0.03] border border-white/5 rounded-2xl flex items-center gap-3.5 relative group hover:border-violet-500/20 transition-all"
+                      className={`p-3 border rounded-2xl flex items-center gap-3.5 relative group transition-all ${
+                        itemOutOfStock
+                          ? 'bg-rose-950/25 border-rose-500/40'
+                          : 'bg-white/[0.03] border-white/5 hover:border-violet-500/20'
+                      }`}
                     >
                       <img
                         src={product.imageUrl}
                         alt={product.name}
-                        className="w-14 h-14 rounded-xl object-cover bg-[#08080d] border border-white/10 shrink-0 shadow-2xs"
+                        className={`w-14 h-14 rounded-xl object-cover bg-[#08080d] border border-white/10 shrink-0 shadow-2xs ${
+                          itemOutOfStock ? 'opacity-50 grayscale' : ''
+                        }`}
                         referrerPolicy="no-referrer"
                         onError={(e) => {
                           (e.target as HTMLImageElement).src =
@@ -229,12 +246,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
-                          <h4
-                            title={product.name}
-                            className="font-bold text-white text-xs sm:text-sm line-clamp-1 leading-snug"
-                          >
-                            {product.name}
-                          </h4>
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <h4
+                              title={product.name}
+                              className="font-bold text-white text-xs sm:text-sm line-clamp-1 leading-snug"
+                            >
+                              {product.name}
+                            </h4>
+                            {itemOutOfStock && (
+                              <span className="shrink-0 text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-rose-600 text-white">
+                                SIN STOCK
+                              </span>
+                            )}
+                          </div>
                           <button
                             type="button"
                             onClick={() => removeItem(product.id)}
@@ -277,8 +301,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
                             </span>
                             <button
                               type="button"
+                              disabled={itemOutOfStock}
                               onClick={() => updateQuantity(product.id, quantity + 1)}
-                              className="p-1 hover:bg-white/10 text-slate-300 transition-colors cursor-pointer"
+                              className="p-1 hover:bg-white/10 text-slate-300 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                               aria-label="Aumentar cantidad"
                             >
                               <Plus className="w-3 h-3" />
@@ -286,7 +311,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
                           </div>
 
                           <span className="text-[11px] text-slate-400 font-medium">
-                            {formatCurrency(product.price)} c/u
+                            {itemOutOfStock ? 'Retirar para continuar' : `${formatCurrency(product.price)} c/u`}
                           </span>
                         </div>
                       </div>
@@ -536,20 +561,40 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onNavigateToCatalog }) =
               </div>
             </div>
 
-            {/* Main Action WhatsApp Submit */}
-            <a
-              id="btn-whatsapp-cart-checkout"
-              href={waCheckoutUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={handleWhatsAppCheckoutClick}
-              className="w-full py-3.5 px-4 bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-sm rounded-xl shadow-[0_0_25px_rgba(139,92,246,0.4)] border border-violet-400/30 flex items-center justify-center gap-2 transition-all active:scale-[0.99] cursor-pointer"
-            >
-              <MessageCircle className="w-5 h-5 fill-current" />
-              <span>
-                Pedir por WhatsApp ({formatCurrency(finalTotalAmount)})
-              </span>
-            </a>
+            {/* Out of stock warning if any cart item became unavailable */}
+            {hasOutOfStockItems ? (
+              <div className="space-y-2.5">
+                <div className="p-3 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-200 text-xs flex items-start gap-2">
+                  <PackageX className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <span>
+                    Uno o más productos de tu carrito figuran <strong>SIN STOCK</strong>. Retíralos para enviar tu pedido.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled
+                  className="w-full py-3.5 px-4 bg-white/5 text-slate-500 font-extrabold text-sm rounded-xl border border-white/10 flex items-center justify-center gap-2 cursor-not-allowed"
+                >
+                  <PackageX className="w-4 h-4" />
+                  <span>Retira productos sin stock para pedir</span>
+                </button>
+              </div>
+            ) : (
+              /* Main Action WhatsApp Submit */
+              <a
+                id="btn-whatsapp-cart-checkout"
+                href={waCheckoutUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleWhatsAppCheckoutClick}
+                className="w-full py-3.5 px-4 bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-sm rounded-xl shadow-[0_0_25px_rgba(139,92,246,0.4)] border border-violet-400/30 flex items-center justify-center gap-2 transition-all active:scale-[0.99] cursor-pointer"
+              >
+                <MessageCircle className="w-5 h-5 fill-current" />
+                <span>
+                  Pedir por WhatsApp ({formatCurrency(finalTotalAmount)})
+                </span>
+              </a>
+            )}
 
             <div className="flex items-center justify-center gap-3 text-[10px] text-slate-400 font-medium">
               <span className="flex items-center gap-1">

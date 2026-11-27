@@ -7,6 +7,40 @@ import { SEED_CATEGORIES, SEED_PRODUCTS } from '../data/seedData.ts';
 const LOCAL_PRODUCTS_KEY = 'rich_pro_products_cache';
 const LOCAL_CATEGORIES_KEY = 'rich_pro_categories_cache';
 const LOCAL_BEST_SELLERS_KEY = 'rich_pro_best_sellers_ids';
+const LOCAL_OUT_OF_STOCK_KEY = 'og_rich_out_of_stock_ids';
+
+export const getLocalOutOfStockIds = (): string[] => {
+  try {
+    const raw = localStorage.getItem(LOCAL_OUT_OF_STOCK_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.map(String);
+      }
+    }
+  } catch (e) {
+    console.warn('Error reading local out-of-stock cache:', e);
+  }
+  return [];
+};
+
+export const setLocalOutOfStockIds = (ids: string[]) => {
+  try {
+    localStorage.setItem(LOCAL_OUT_OF_STOCK_KEY, JSON.stringify(Array.from(new Set(ids.map(String)))));
+  } catch (e) {
+    console.warn('Error saving local out-of-stock cache:', e);
+  }
+};
+
+const isMissingOutOfStockColumnError = (error: any): boolean => {
+  const msg = String(error?.message || error?.details || '').toLowerCase();
+  const code = String(error?.code || '');
+  return (
+    msg.includes('out_of_stock') ||
+    code === 'PGRST204' ||
+    code === '42703'
+  );
+};
 
 export const getLocalBestSellerIds = (): string[] => {
   try {
@@ -171,32 +205,93 @@ export const seedInitialLocalData = (): { products: Product[]; categories: Categ
  * Supabase Data Service
  */
 export const supabaseService = {
+  // Fetch Out-of-Stock Product IDs from settings table (fallback when products.out_of_stock column is absent)
+  async fetchOutOfStockIds(): Promise<string[]> {
+    if (supabase && isSupabaseConfigured) {
+      try {
+        const { data, error } = await supabase
+          .from('settings')
+          .select('value')
+          .eq('key', 'out_of_stock_ids')
+          .maybeSingle();
+
+        if (!error && data?.value !== undefined && data?.value !== null) {
+          let ids: string[] = [];
+          if (Array.isArray(data.value)) {
+            ids = data.value.map(String);
+          } else if (typeof data.value === 'string') {
+            const parsed = JSON.parse(data.value);
+            if (Array.isArray(parsed)) ids = parsed.map(String);
+          }
+          setLocalOutOfStockIds(ids);
+          return ids;
+        }
+      } catch {
+        // Fallback silently to local cache
+      }
+    }
+    return getLocalOutOfStockIds();
+  },
+
+  // Save Out-of-Stock Product IDs to settings table & local cache
+  async saveOutOfStockIds(ids: string[]): Promise<string[]> {
+    const cleanIds = Array.from(new Set(ids.map(String)));
+    setLocalOutOfStockIds(cleanIds);
+
+    if (supabase && isSupabaseConfigured) {
+      try {
+        await supabase.from('settings').upsert({
+          key: 'out_of_stock_ids',
+          value: JSON.stringify(cleanIds),
+          updated_at: new Date().toISOString(),
+        });
+      } catch (err) {
+        console.warn('Notice saving out_of_stock_ids to Supabase settings:', err);
+      }
+    }
+
+    return cleanIds;
+  },
+
   // Fetch Products
   async fetchProducts(): Promise<Product[]> {
     if (supabase) {
       try {
-        const { data, error } = await supabase
-          .from('products')
-          .select('*')
-          .order('created_at', { ascending: false });
+        const [{ data, error }, outOfStockIds] = await Promise.all([
+          supabase
+            .from('products')
+            .select('*')
+            .order('created_at', { ascending: false }),
+          this.fetchOutOfStockIds(),
+        ]);
 
         if (!error && Array.isArray(data)) {
-          const mapped: Product[] = data.map((item: any) => ({
-            id: String(item.id),
-            name: item.name,
-            description: item.description || '',
-            price: Number(item.price),
-            comparePrice: item.compare_price ? Number(item.compare_price) : undefined,
-            imageUrl: item.image_url || 'https://images.unsplash.com/photo-1626785774573-4b799315345d?auto=format&fit=crop&w=800&q=80',
-            category: item.category || '',
-            categoryId: item.category_id || '',
-            active: item.active !== false,
-            featured: Boolean(item.featured),
-            duration: item.duration || '',
-            badge: item.badge || '',
-            createdAt: item.created_at ? new Date(item.created_at).getTime() : Date.now(),
-            updatedAt: item.updated_at ? new Date(item.updated_at).getTime() : Date.now(),
-          }));
+          const outOfStockSet = new Set(outOfStockIds);
+          const mapped: Product[] = data.map((item: any) => {
+            const id = String(item.id);
+            const hasDbStockColumn = typeof item.out_of_stock === 'boolean';
+            const outOfStock = hasDbStockColumn
+              ? Boolean(item.out_of_stock)
+              : outOfStockSet.has(id);
+
+            return {
+              id,
+              name: item.name,
+              description: item.description || '',
+              price: Number(item.price),
+              comparePrice: item.compare_price ? Number(item.compare_price) : undefined,
+              imageUrl: item.image_url || 'https://images.unsplash.com/photo-1626785774573-4b799315345d?auto=format&fit=crop&w=800&q=80',
+              category: item.category || '',
+              categoryId: item.category_id || '',
+              active: item.active !== false,
+              featured: Boolean(item.featured),
+              outOfStock,
+              duration: item.duration || '',
+              badge: item.badge || '',
+              createdAt: item.created_at ? new Date(item.created_at).getTime() : Date.now(),
+              updatedAt: item.updated_at ? new Date(item.updated_at).getTime() : Date.now(),
+            };
+          });
           setLocalProducts(mapped);
           return mapped;
         } else if (error) {
@@ -388,6 +483,7 @@ export const supabaseService = {
       categoryId: product.categoryId || '',
       active: product.active ?? true,
       featured: product.featured ?? false,
+      outOfStock: Boolean(product.outOfStock),
       duration: product.duration || '',
       badge: product.badge || '',
       createdAt: product.createdAt || now,
@@ -404,10 +500,20 @@ export const supabaseService = {
     }
     setLocalProducts(local);
 
+    // Keep out_of_stock_ids synced in settings & local storage
+    const currentOutOfStockIds = new Set(getLocalOutOfStockIds());
+    if (fullProduct.outOfStock) {
+      currentOutOfStockIds.add(prodId);
+    } else {
+      currentOutOfStockIds.delete(prodId);
+    }
+    const nextOutOfStockIds = Array.from(currentOutOfStockIds);
+    setLocalOutOfStockIds(nextOutOfStockIds);
+
     // Save to Supabase if connected
     if (supabase) {
       try {
-        const payload = {
+        const basePayload = {
           id: prodId,
           name: fullProduct.name,
           description: fullProduct.description,
@@ -424,11 +530,27 @@ export const supabaseService = {
           updated_at: new Date(now).toISOString(),
         };
 
-        const { error: upsertError } = await supabase.from('products').upsert([payload]);
+        const payloadWithStock = {
+          ...basePayload,
+          out_of_stock: Boolean(fullProduct.outOfStock),
+        };
+
+        const { error: upsertError } = await supabase.from('products').upsert([payloadWithStock]);
         if (upsertError) {
-          console.error('Supabase save product error:', upsertError);
-          throw new Error(`Supabase (${upsertError.code || 'Error'}): ${upsertError.message}`);
+          if (isMissingOutOfStockColumnError(upsertError)) {
+            // Gracefully retry without out_of_stock column and rely on public.settings out_of_stock_ids
+            const { error: retryError } = await supabase.from('products').upsert([basePayload]);
+            if (retryError) {
+              console.error('Supabase save product retry error:', retryError);
+              throw new Error(`Supabase (${retryError.code || 'Error'}): ${retryError.message}`);
+            }
+          } else {
+            console.error('Supabase save product error:', upsertError);
+            throw new Error(`Supabase (${upsertError.code || 'Error'}): ${upsertError.message}`);
+          }
         }
+
+        await this.saveOutOfStockIds(nextOutOfStockIds);
       } catch (err: any) {
         console.error('Supabase save product exception:', err);
         throw err;
@@ -552,7 +674,7 @@ export const supabaseService = {
 
       // 2. Sync products
       if (products.length > 0) {
-        const prodPayload = products.map((p) => ({
+        const baseProdPayload = products.map((p) => ({
           id: p.id,
           name: p.name,
           description: p.description || '',
@@ -568,10 +690,25 @@ export const supabaseService = {
           created_at: new Date(p.createdAt || Date.now()).toISOString(),
           updated_at: new Date(p.updatedAt || Date.now()).toISOString(),
         }));
-        const { error: prodErr } = await supabase.from('products').upsert(prodPayload);
+        const prodPayloadWithStock = baseProdPayload.map((item, idx) => ({
+          ...item,
+          out_of_stock: Boolean(products[idx].outOfStock),
+        }));
+
+        const { error: prodErr } = await supabase.from('products').upsert(prodPayloadWithStock);
         if (prodErr) {
-          throw new Error(`Error sincronizando productos: ${prodErr.message}`);
+          if (isMissingOutOfStockColumnError(prodErr)) {
+            const { error: retryErr } = await supabase.from('products').upsert(baseProdPayload);
+            if (retryErr) {
+              throw new Error(`Error sincronizando productos: ${retryErr.message}`);
+            }
+          } else {
+            throw new Error(`Error sincronizando productos: ${prodErr.message}`);
+          }
         }
+
+        const outOfStockIds = products.filter((p) => p.outOfStock).map((p) => p.id);
+        await this.saveOutOfStockIds(outOfStockIds);
       }
 
       return { success: true, count: products.length };
@@ -659,11 +796,15 @@ CREATE TABLE IF NOT EXISTS public.products (
   category_id TEXT REFERENCES public.categories(id) ON DELETE SET NULL,
   active BOOLEAN DEFAULT true,
   featured BOOLEAN DEFAULT false,
+  out_of_stock BOOLEAN DEFAULT false,
   duration TEXT,
   badge TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
+
+-- Si la tabla products ya existía, agrega la columna de stock:
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS out_of_stock BOOLEAN DEFAULT false;
 
 -- 3. Tabla de Configuraciones Globales (Cuentas Más Vendidas fijas, etc.)
 CREATE TABLE IF NOT EXISTS public.settings (

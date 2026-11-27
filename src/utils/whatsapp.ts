@@ -161,3 +161,22 @@ export const getGeneralWhatsAppUrl = (
 
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 };
+
+/**
+ * Enlace de WhatsApp para consultar reposición de un producto sin stock
+ */
+export const getRestockAlertWhatsAppUrl = (
+  product: Product,
+  customNumber = APP_CONFIG.whatsappNumber
+): string => {
+  const number = getCleanWhatsAppNumber(customNumber);
+  const message = [
+    `Hola ${APP_CONFIG.storeName}, vi que el siguiente producto figura *SIN STOCK*:`,
+    '',
+    `📌 *${product.name}*` + (product.duration ? ` (${product.duration})` : ''),
+    '',
+    `¿Me podrían avisar cuando vuelvan a tener stock disponible? ¡Muchas gracias!`,
+  ].join('\n');
+
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+};

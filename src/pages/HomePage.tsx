@@ -16,6 +16,7 @@ import {
   Star,
   Film,
   Gift,
+  PackageX,
 } from 'lucide-react';
 import type { Product, Category } from '../types/index.ts';
 import { ProductCard } from '../components/ProductCard.tsx';
@@ -313,9 +314,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <img
                       src={showcaseProducts[0].imageUrl}
                       alt={showcaseProducts[0].name}
-                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                      className={`w-full h-full object-cover object-center transition-transform duration-500 ${
+                        showcaseProducts[0].outOfStock ? 'opacity-45 grayscale-[50%]' : 'group-hover:scale-105'
+                      }`}
                       referrerPolicy="no-referrer"
                     />
+                    {showcaseProducts[0].outOfStock && (
+                      <div className="absolute inset-0 z-20 bg-black/45 flex items-center justify-center pointer-events-none">
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600/95 text-white text-xs font-black uppercase tracking-widest border border-rose-300/40 shadow-[0_0_24px_rgba(244,63,94,0.55)]">
+                          <PackageX className="w-3.5 h-3.5" />
+                          SIN STOCK
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Card Bottom Details */}
@@ -328,7 +339,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         {showcaseProducts[0].name}
                       </h4>
                       <div className="text-right shrink-0">
-                        <span className="text-base font-black text-violet-400">
+                        <span className={`text-base font-black ${showcaseProducts[0].outOfStock ? 'text-slate-400' : 'text-violet-400'}`}>
                           {APP_CONFIG.currencySymbol} {showcaseProducts[0].price.toFixed(2)}
                         </span>
                         {showcaseProducts[0].comparePrice && showcaseProducts[0].comparePrice > showcaseProducts[0].price && (
@@ -341,8 +352,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <p className="text-xs text-slate-400 line-clamp-2">
                       {showcaseProducts[0].description || 'Activación garantizada a tu correo personal con soporte 24/7.'}
                     </p>
-                    <div className="pt-2 flex items-center justify-between text-xs font-bold text-violet-400 border-t border-white/10">
-                      <span>Ver detalles & pedir por WhatsApp</span>
+                    <div className={`pt-2 flex items-center justify-between text-xs font-bold border-t border-white/10 ${showcaseProducts[0].outOfStock ? 'text-rose-400' : 'text-violet-400'}`}>
+                      <span>{showcaseProducts[0].outOfStock ? 'Agotado · Consultar reposición' : 'Ver detalles & pedir por WhatsApp'}</span>
                       <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                     </div>
                   </div>
@@ -369,9 +380,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                         <img
                           src={prod.imageUrl}
                           alt={prod.name}
-                          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                          className={`w-full h-full object-cover object-center transition-transform duration-500 ${
+                            prod.outOfStock ? 'opacity-45 grayscale-[50%]' : 'group-hover:scale-105'
+                          }`}
                           referrerPolicy="no-referrer"
                         />
+                        {prod.outOfStock && (
+                          <div className="absolute inset-0 z-20 bg-black/45 flex items-center justify-center pointer-events-none">
+                            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-rose-600/95 text-white text-[11px] font-black uppercase tracking-widest border border-rose-300/40 shadow-[0_0_20px_rgba(244,63,94,0.55)]">
+                              <PackageX className="w-3.5 h-3.5" />
+                              SIN STOCK
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       {/* Card Bottom Details */}
@@ -384,7 +405,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                             {prod.name}
                           </h4>
                           <div className="text-right shrink-0">
-                            <span className="text-xs font-black text-violet-400">
+                            <span className={`text-xs font-black ${prod.outOfStock ? 'text-slate-400' : 'text-violet-400'}`}>
                               {APP_CONFIG.currencySymbol} {prod.price.toFixed(2)}
                             </span>
                             {prod.comparePrice && prod.comparePrice > prod.price && (
@@ -397,8 +418,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                         <p className="text-[11px] text-slate-400 line-clamp-1">
                           {prod.description || 'Garantía y entrega inmediata a tu correo'}
                         </p>
-                        <div className="pt-1 flex items-center justify-between text-[10px] font-bold text-violet-400">
-                          <span>Ver detalles & pedir</span>
+                        <div className={`pt-1 flex items-center justify-between text-[10px] font-bold ${prod.outOfStock ? 'text-rose-400' : 'text-violet-400'}`}>
+                          <span>{prod.outOfStock ? 'Sin stock · Consultar' : 'Ver detalles & pedir'}</span>
                           <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
                         </div>
                       </div>

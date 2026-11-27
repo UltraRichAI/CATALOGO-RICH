@@ -107,6 +107,16 @@ export default function App() {
             supabaseService.fetchCategories().then(setCategories);
           }
         )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'settings' },
+          () => {
+            supabaseService.fetchProducts().then(setProducts);
+            supabaseService.fetchBestSellerIds().then((ids) => {
+              if (ids.length > 0) setBestSellerIds(ids);
+            });
+          }
+        )
         .subscribe();
 
       // Strictly verify Supabase Auth Session
@@ -215,7 +225,10 @@ export default function App() {
           />
 
           {/* Cart Drawer */}
-          <CartDrawer onNavigateToCatalog={() => navigate('/productos')} />
+          <CartDrawer
+            products={products}
+            onNavigateToCatalog={() => navigate('/productos')}
+          />
 
           {/* Floating WhatsApp Action Trigger */}
           <WhatsAppFloatingButton />

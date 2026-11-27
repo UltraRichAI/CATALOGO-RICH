@@ -9,6 +9,7 @@ export interface Product {
   categoryId?: string;
   active: boolean;
   featured: boolean;
+  outOfStock?: boolean;
   duration?: string;
   badge?: string;
   createdAt: number;

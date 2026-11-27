@@ -67,9 +67,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <img
           src={product.imageUrl || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80'}
           alt={product.name}
-          className={`relative z-10 w-full h-full object-contain object-center transition-transform duration-500 ${
-            isOutOfStock ? 'opacity-45 grayscale-[50%]' : 'group-hover:scale-[1.03]'
-          }`}
+          className="relative z-10 w-full h-full object-contain object-center group-hover:scale-[1.03] transition-transform duration-500"
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={(e) => {
@@ -77,16 +75,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80';
           }}
         />
-
-        {/* Out of Stock Center Overlay */}
-        {isOutOfStock && (
-          <div className="absolute inset-0 z-20 bg-black/45 backdrop-blur-[1px] flex items-center justify-center pointer-events-none p-3">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600/95 text-white text-xs font-black uppercase tracking-widest border border-rose-300/40 shadow-[0_0_24px_rgba(244,63,94,0.55)]">
-              <PackageX className="w-3.5 h-3.5" />
-              SIN STOCK
-            </span>
-          </div>
-        )}
 
         {/* Badges - sleek and compact */}
         <div className="absolute top-2 left-2 flex flex-wrap gap-1 z-20 pointer-events-none max-w-[85%]">
@@ -157,8 +145,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               )}
             </div>
             {isOutOfStock ? (
-              <span className="text-[10px] font-black text-rose-300 bg-rose-950/70 border border-rose-500/40 px-1.5 py-0.5 rounded-md uppercase tracking-wider shrink-0">
-                Agotado
+              <span className="inline-flex items-center gap-1 text-[10px] font-black text-white bg-rose-600 border border-rose-400/40 px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0 shadow-[0_0_10px_rgba(244,63,94,0.35)]">
+                <PackageX className="w-2.5 h-2.5" />
+                SIN STOCK
               </span>
             ) : hasOffer ? (
               <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-1.5 py-0.5 rounded-md shrink-0">
@@ -173,7 +162,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 <button
                   type="button"
                   disabled
-                  className="w-full py-2 px-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 bg-rose-950/40 text-rose-300/80 border border-rose-500/30 cursor-not-allowed"
+                  className="w-full py-2 px-2.5 rounded-xl font-black text-xs flex items-center justify-center gap-1.5 bg-rose-600/20 text-rose-300 border border-rose-500/40 cursor-not-allowed"
                 >
                   <PackageX className="w-3.5 h-3.5" />
                   <span>Sin Stock</span>

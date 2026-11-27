@@ -1050,7 +1050,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                             <img
                               src={p.imageUrl}
                               alt={p.name}
-                              className={`w-10 h-10 rounded-lg object-cover bg-[#0a0b12] border border-white/10 shrink-0 ${p.outOfStock ? 'opacity-50 grayscale' : ''}`}
+                              className="w-10 h-10 rounded-lg object-cover bg-[#0a0b12] border border-white/10 shrink-0"
                               referrerPolicy="no-referrer"
                               onError={(e) => {
                                 (e.target as HTMLImageElement).src =

@@ -314,19 +314,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <img
                       src={showcaseProducts[0].imageUrl}
                       alt={showcaseProducts[0].name}
-                      className={`w-full h-full object-cover object-center transition-transform duration-500 ${
-                        showcaseProducts[0].outOfStock ? 'opacity-45 grayscale-[50%]' : 'group-hover:scale-105'
-                      }`}
+                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                       referrerPolicy="no-referrer"
                     />
-                    {showcaseProducts[0].outOfStock && (
-                      <div className="absolute inset-0 z-20 bg-black/45 flex items-center justify-center pointer-events-none">
-                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600/95 text-white text-xs font-black uppercase tracking-widest border border-rose-300/40 shadow-[0_0_24px_rgba(244,63,94,0.55)]">
-                          <PackageX className="w-3.5 h-3.5" />
-                          SIN STOCK
-                        </span>
-                      </div>
-                    )}
                   </div>
 
                   {/* Card Bottom Details */}
@@ -353,7 +343,17 @@ export const HomePage: React.FC<HomePageProps> = ({
                       {showcaseProducts[0].description || 'Activación garantizada a tu correo personal con soporte 24/7.'}
                     </p>
                     <div className={`pt-2 flex items-center justify-between text-xs font-bold border-t border-white/10 ${showcaseProducts[0].outOfStock ? 'text-rose-400' : 'text-violet-400'}`}>
-                      <span>{showcaseProducts[0].outOfStock ? 'Agotado · Consultar reposición' : 'Ver detalles & pedir por WhatsApp'}</span>
+                      {showcaseProducts[0].outOfStock ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black uppercase">
+                            <PackageX className="w-3 h-3" />
+                            SIN STOCK
+                          </span>
+                          <span>Consultar reposición</span>
+                        </span>
+                      ) : (
+                        <span>Ver detalles & pedir por WhatsApp</span>
+                      )}
                       <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                     </div>
                   </div>
@@ -380,19 +380,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                         <img
                           src={prod.imageUrl}
                           alt={prod.name}
-                          className={`w-full h-full object-cover object-center transition-transform duration-500 ${
-                            prod.outOfStock ? 'opacity-45 grayscale-[50%]' : 'group-hover:scale-105'
-                          }`}
+                          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                           referrerPolicy="no-referrer"
                         />
-                        {prod.outOfStock && (
-                          <div className="absolute inset-0 z-20 bg-black/45 flex items-center justify-center pointer-events-none">
-                            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-rose-600/95 text-white text-[11px] font-black uppercase tracking-widest border border-rose-300/40 shadow-[0_0_20px_rgba(244,63,94,0.55)]">
-                              <PackageX className="w-3.5 h-3.5" />
-                              SIN STOCK
-                            </span>
-                          </div>
-                        )}
                       </div>
 
                       {/* Card Bottom Details */}
@@ -419,7 +409,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                           {prod.description || 'Garantía y entrega inmediata a tu correo'}
                         </p>
                         <div className={`pt-1 flex items-center justify-between text-[10px] font-bold ${prod.outOfStock ? 'text-rose-400' : 'text-violet-400'}`}>
-                          <span>{prod.outOfStock ? 'Sin stock · Consultar' : 'Ver detalles & pedir'}</span>
+                          {prod.outOfStock ? (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-black uppercase">
+                              <PackageX className="w-2.5 h-2.5" />
+                              SIN STOCK
+                            </span>
+                          ) : (
+                            <span>Ver detalles & pedir</span>
+                          )}
                           <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
                         </div>
                       </div>

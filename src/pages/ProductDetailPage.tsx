@@ -222,25 +222,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               id="product-detail-main-image"
               src={product.imageUrl || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80'}
               alt={product.name}
-              className={`relative z-10 w-full h-full object-contain transition-all duration-300 ${
-                isOutOfStock ? 'opacity-45 grayscale-[50%]' : ''
-              }`}
+              className="relative z-10 w-full h-full object-contain transition-all duration-300"
               referrerPolicy="no-referrer"
               onError={(e) => {
                 (e.target as HTMLImageElement).src =
                   'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80';
               }}
             />
-
-            {/* Out of Stock Center Overlay */}
-            {isOutOfStock && (
-              <div className="absolute inset-0 z-20 bg-black/45 backdrop-blur-[1px] flex items-center justify-center pointer-events-none p-4">
-                <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-rose-600/95 text-white text-sm sm:text-base font-black uppercase tracking-widest border border-rose-300/40 shadow-[0_0_30px_rgba(244,63,94,0.6)]">
-                  <PackageX className="w-5 h-5" />
-                  SIN STOCK
-                </span>
-              </div>
-            )}
 
             {/* Badges - positioned cleanly with translucent backdrop */}
             <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 z-20 pointer-events-none">

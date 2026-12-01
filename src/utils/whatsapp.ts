@@ -8,15 +8,15 @@ import {
 import type { CartItem, Product } from '../types/index.ts';
 
 /**
- * Normaliza y limpia el número de WhatsApp garantizando el código de país (51 para Perú si tiene 9 dígitos)
+ * Normaliza y limpia el número de WhatsApp garantizando el código de país (+351 si tiene 9 dígitos)
  */
 export const getCleanWhatsAppNumber = (number = APP_CONFIG.whatsappNumber): string => {
   let cleaned = number.replace(/[^0-9]/g, '');
-  // Si ingresaron un número de 9 dígitos peruano sin prefijo de país, agregar 51
+  // Si ingresaron un número de 9 dígitos sin prefijo de país, agregar 351
   if (cleaned.length === 9 && cleaned.startsWith('9')) {
-    cleaned = `51${cleaned}`;
+    cleaned = `351${cleaned}`;
   }
-  return cleaned || '51929954728';
+  return cleaned || '351923536606';
 };
 
 /**

@@ -30,6 +30,7 @@ import { getGeneralWhatsAppUrl } from '../utils/whatsapp.ts';
 import { useCart } from '../context/CartContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
 import { FIRST_PURCHASE_CODE } from '../utils/firstPurchasePromo.ts';
+import { BrandWordmark } from '../components/BrandWordmark.tsx';
 
 interface HomePageProps {
   products: Product[];
@@ -193,13 +194,16 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Text Block - Directly overlaid on the video without glass box */}
           <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2.5 px-3 py-1 bg-black/70 border border-violet-500/40 text-violet-200 text-xs font-bold rounded-full uppercase tracking-wider shadow-xl">
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 bg-black/75 border border-purple-500/45 rounded-full shadow-[0_0_20px_rgba(168,85,247,0.22)]">
               <img
                 src={APP_CONFIG.logoUrl}
-                alt="OG. RICH"
-                className="w-5 h-5 rounded-full object-cover border border-violet-400/50 shrink-0"
+                alt="BLACK POINT SHOP"
+                className="w-6 h-6 rounded-full object-cover shrink-0"
               />
-              <span>OG. RICH • EL REAL POINT DIGITAL</span>
+              <BrandWordmark variant="inline" size="sm" />
+              <span className="hidden sm:inline text-[10px] font-bold text-purple-300/90 uppercase tracking-widest border-l border-white/15 pl-2">
+                TIENDA DIGITAL
+              </span>
             </div>
 
             <div className="space-y-2">

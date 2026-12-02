@@ -13,6 +13,7 @@ import {
 import { useCart } from '../context/CartContext.tsx';
 import { APP_CONFIG } from '../config/index.ts';
 import { getGeneralWhatsAppUrl } from '../utils/whatsapp.ts';
+import { BrandWordmark } from './BrandWordmark.tsx';
 
 interface HeaderProps {
   currentRoute: string;
@@ -57,20 +58,13 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <img
               src={APP_CONFIG.logoUrl}
-              alt="OG. RICH Logo"
+              alt="BLACK POINT SHOP Logo"
               className="w-11 h-11 md:w-12 md:h-12 rounded-xl object-cover shrink-0 group-hover:scale-105 transition-transform"
               onError={(e) => {
                 (e.target as HTMLImageElement).style.display = 'none';
               }}
             />
-            <div className="flex flex-col">
-              <span className="text-lg md:text-xl font-black tracking-tight text-white leading-tight flex items-center gap-1">
-                OG. <span className="text-violet-400 font-black">RICH</span>
-              </span>
-              <span className="text-[10px] font-extrabold text-cyan-400 uppercase tracking-wider">
-                El Real Point Digital
-              </span>
-            </div>
+            <BrandWordmark variant="stacked" size="md" />
           </button>
 
           {/* Desktop Navigation Links */}

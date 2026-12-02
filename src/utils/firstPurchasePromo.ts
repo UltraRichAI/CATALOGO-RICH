@@ -5,7 +5,7 @@ export const FIRST_PURCHASE_DISCOUNT_PERCENT = 10;
 export const FIRST_PURCHASE_USED_KEY = 'og_rich_first_purchase_used_v2';
 export const FIRST_PURCHASE_ACTIVE_KEY = 'og_rich_first_purchase_active';
 
-const VALID_CODES = new Set(['PRIMERA10', 'BIENVENIDO10', '10OFF', 'OGRICH10']);
+const VALID_CODES = new Set(['PRIMERA10', 'BIENVENIDO10', '10OFF', 'BLACKPOINT10', 'BP10']);
 
 export function isValidFirstPurchaseCode(input: string): boolean {
   const normalized = input.trim().toUpperCase().replace(/\s+/g, '');

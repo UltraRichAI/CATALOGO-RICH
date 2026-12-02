@@ -12,19 +12,16 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
+          'assets/aistudio/file_00000000d0bc820ebdcb0851e28b5abe_38c748e4.png',
           'apple-touch-icon.png',
           'icon.svg',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-          'og-image.png',
         ],
         manifest: {
           id: '/',
-          name: 'RICH PRO - Catálogo de Cuentas & Suscripciones Pro',
-          short_name: 'RICH PRO',
+          name: 'BLACK POINT SHOP - Catálogo de Cuentas & Suscripciones Pro',
+          short_name: 'BLACK POINT',
           description:
-            'Catálogo digital oficial de RICH PRO. Canva Pro con descuento especial para alumnos universitarios a S/ 5.00, Gemini Pro, IA y suscripciones digitales con atención directa por WhatsApp.',
+            'Catálogo digital oficial de BLACK POINT SHOP. Canva Pro con descuento especial para alumnos universitarios a S/ 5.00, Gemini Pro, IA y suscripciones digitales con atención directa por WhatsApp.',
           theme_color: '#08080c',
           background_color: '#08080c',
           display: 'standalone',
@@ -34,19 +31,13 @@ export default defineConfig(() => {
           categories: ['shopping', 'productivity', 'utilities'],
           icons: [
             {
-              src: '/pwa-192x192.png',
-              sizes: '192x192',
-              type: 'image/png',
-              purpose: 'any',
-            },
-            {
-              src: '/pwa-512x512.png',
+              src: '/assets/aistudio/file_00000000d0bc820ebdcb0851e28b5abe_38c748e4.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: '/assets/aistudio/file_00000000d0bc820ebdcb0851e28b5abe_38c748e4.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',

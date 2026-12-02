@@ -13,6 +13,7 @@ import { ProductCard } from '../components/ProductCard.tsx';
 import { ProductGridSkeleton } from '../components/LoadingSkeleton.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { APP_CONFIG } from '../config/index.ts';
+import { BrandWordmark } from '../components/BrandWordmark.tsx';
 
 interface CatalogPageProps {
   products: Product[];
@@ -107,13 +108,16 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     <div id="catalog-page-container" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-8">
       {/* Header & Title */}
       <div>
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-950/60 border border-violet-500/30 text-violet-300 text-xs font-bold rounded-full uppercase tracking-wider mb-2">
+        <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 bg-[#0d0d17] border border-purple-500/40 rounded-full mb-3 shadow-[0_0_15px_rgba(168,85,247,0.18)]">
           <img
             src={APP_CONFIG.logoUrl}
-            alt="OG. RICH"
-            className="w-4 h-4 rounded-full object-cover shrink-0"
+            alt="BLACK POINT SHOP"
+            className="w-5 h-5 rounded-full object-cover shrink-0"
           />
-          <span>OG. RICH • Catálogo Oficial</span>
+          <BrandWordmark variant="inline" size="xs" />
+          <span className="text-[10px] font-bold text-purple-300/90 uppercase tracking-widest border-l border-white/15 pl-2">
+            Catálogo Oficial
+          </span>
         </div>
         <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
           Cuentas Pro & Suscripciones Digitales

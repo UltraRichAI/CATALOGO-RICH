@@ -1,4 +1,4 @@
-# RICH PRO - Catálogo de Cuentas & Suscripciones Digitales
+# BLACK POINT SHOP - Catálogo de Cuentas & Suscripciones Digitales
 
 Aplicación web profesional, de alto rendimiento y diseño moderno para la exhibición, cotización y venta de suscripciones digitales (Canva Pro Universitario, Google Gemini Pro 18 Meses, ChatGPT Plus, suites de diseño e IA) con pedidos directos vía **WhatsApp**.
 
@@ -26,7 +26,7 @@ Aplicación web profesional, de alto rendimiento y diseño moderno para la exhib
 ### 🔐 Panel Administrativo (`/admin`)
 * Gestión completa de productos (CRUD: Crear, editar, activar/desactivar, destacar, eliminar).
 * Gestión de categorías.
-* Botón de restauración y carga del catálogo oficial de RICH PRO.
+* Botón de restauración y carga del catálogo oficial de BLACK POINT SHOP.
 
 ---
 
@@ -42,7 +42,7 @@ VITE_APP_URL="http://localhost:3000"
 VITE_WHATSAPP_NUMBER="351923536606"
 
 # Datos de la Tienda
-VITE_STORE_NAME="RICH PRO"
+VITE_STORE_NAME="BLACK POINT SHOP"
 VITE_CURRENCY_SYMBOL="S/"
 
 # Supabase (Opcional - La app cuenta con fallback local)
@@ -119,7 +119,7 @@ VITE_SUPABASE_ANON_KEY="sb_publishable_iTkqfYNnq7SRyzlxgX5gmg_-AIc5vK7"
 3. El framework se detectará automáticamente como **Vite**.
 4. En **Environment Variables**, añade:
    * `VITE_WHATSAPP_NUMBER`: `351923536606`
-   * `VITE_STORE_NAME`: `RICH PRO`
+   * `VITE_STORE_NAME`: `BLACK POINT SHOP`
    * `VITE_CURRENCY_SYMBOL`: `S/`
 5. Haz clic en **Deploy**. En menos de 1 minuto tu catálogo estará público en internet.
 

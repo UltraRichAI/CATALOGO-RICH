@@ -42,6 +42,7 @@ import { ConfirmModal } from '../components/ConfirmModal.tsx';
 import { useToast } from '../context/ToastContext.tsx';
 import { APP_CONFIG } from '../config/index.ts';
 import { compressImageFile } from '../utils/imageCompressor.ts';
+import { BrandWordmark } from '../components/BrandWordmark.tsx';
 
 interface AdminPageProps {
   products: Product[];
@@ -565,17 +566,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     return (
       <div id="admin-auth-container" className="max-w-md mx-auto px-4 py-16 sm:py-24">
         <div className="bg-[#10111d]/90 backdrop-blur-md rounded-3xl border border-white/10 p-8 shadow-2xl space-y-6">
-          <div className="text-center space-y-2">
-            <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gradient-to-br from-violet-600 to-indigo-600 p-0.5 mx-auto shadow-[0_0_25px_rgba(168,85,247,0.45)] border border-violet-400/40">
-              <img
-                src={APP_CONFIG.logoUrl}
-                alt="OG. RICH Logo"
-                className="w-full h-full object-cover rounded-[14px]"
-              />
-            </div>
-            <h1 className="text-2xl font-black text-white tracking-tight">
-              OG. RICH • Panel Admin
-            </h1>
+          <div className="text-center space-y-3 flex flex-col items-center">
+            <img
+              src={APP_CONFIG.logoUrl}
+              alt="BLACK POINT SHOP Logo"
+              className="w-16 h-16 rounded-2xl object-cover mx-auto shadow-[0_0_25px_rgba(168,85,247,0.45)]"
+            />
+            <BrandWordmark variant="stacked" size="lg" />
+            <span className="text-[11px] font-bold uppercase tracking-widest text-purple-300 bg-purple-950/60 border border-purple-500/30 px-2.5 py-0.5 rounded-full">
+              Panel Admin
+            </span>
             <p className="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">
               Gestión de cuentas Pro, suscripciones digitales y sincronización con <strong className="text-violet-300">Supabase</strong>.
             </p>
@@ -601,7 +601,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   required
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="admin@ogrich.com"
+                  placeholder="admin@blackpointshop.com"
                   className="w-full pl-10 pr-4 py-3 bg-[#0a0b12] border border-white/10 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
                 />
               </div>
@@ -689,21 +689,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       {/* Top Bar with Admin Session & Sign Out */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-[#10111d]/90 backdrop-blur-md rounded-2xl border border-white/10 shadow-lg">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl overflow-hidden bg-gradient-to-br from-violet-600 to-indigo-600 p-0.5 shadow-md border border-violet-400/30 shrink-0">
-            <img
-              src={APP_CONFIG.logoUrl}
-              alt="OG. RICH Logo"
-              className="w-full h-full object-cover rounded-[10px]"
-            />
-          </div>
+          <img
+            src={APP_CONFIG.logoUrl}
+            alt="BLACK POINT SHOP Logo"
+            className="w-12 h-12 rounded-xl object-cover shadow-md shrink-0"
+          />
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="font-black text-white text-lg">Panel de Administración OG. RICH</h1>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <BrandWordmark variant="inline" size="md" />
+              <span className="text-xs font-bold text-slate-300">• Panel Admin</span>
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-violet-950/60 border border-violet-500/30 text-violet-300 text-[10px] font-bold">
                 {isSupabaseConfigured ? 'Supabase Conectado' : 'Modo Operativo'}
               </span>
             </div>
-            <p className="text-xs text-slate-400">{adminUser.email || 'admin@ogrich.com'}</p>
+            <p className="text-xs text-slate-400 mt-0.5">{adminUser.email || 'admin@blackpointshop.com'}</p>
           </div>
         </div>
 

@@ -5,8 +5,8 @@ const cleanSupabaseUrl = rawSupabaseUrl
   : 'https://yihkcjdgwvtfunlbocmb.supabase.co';
 
 export const APP_CONFIG = {
-  // Official Logo - OG. RICH (El Real Point Digital)
-  logoUrl: '/assets/aistudio/WhatsApp_Image_2026-10-29_at_9.38.13_AM_94ddbadf.jpeg',
+  // Official Logo - BLACK POINT SHOP
+  logoUrl: '/assets/aistudio/file_00000000d0bc820ebdcb0851e28b5abe_38c748e4.png',
 
   // Supabase Configuration - Catalogo-Digital (ID: yihkcjdgwvtfunlbocmb)
   supabaseUrl: cleanSupabaseUrl,
@@ -17,10 +17,10 @@ export const APP_CONFIG = {
   // Official WhatsApp business number in international format (+351 923536606)
   whatsappNumber: '351923536606',
   
-  // Store Branding & Defaults - OG. RICH (El Real Point Digital)
-  storeName: (import.meta.env.VITE_STORE_NAME as string) || 'OG. RICH',
-  storeTagline: 'El Real Point Digital • Canva Pro S/ 5.00, Gemini Pro, Cuentas IA & Suscripciones',
-  storeSlogan: 'EL REAL POINT DIGITAL',
+  // Store Branding & Defaults - BLACK POINT SHOP
+  storeName: 'BLACK POINT SHOP',
+  storeTagline: 'BLACK POINT SHOP • Canva Pro S/ 5.00, Gemini Pro, Cuentas IA & Suscripciones',
+  storeSlogan: 'TIENDA DIGITAL PREMIUM',
   currencySymbol: (import.meta.env.VITE_CURRENCY_SYMBOL as string) || 'S/',
   currencyCode: 'PEN',
   supportHours: 'Atención 24/7 • Entregas digitales inmediatas',

@@ -770,7 +770,7 @@ export const supabaseService = {
   // Supabase SQL Schema for easy creation
   getSchemaSqlScript(): string {
     return `-- ========================================================
--- RICH PRO • Tablas de Base de Datos Supabase (PostgreSQL)
+-- BLACK POINT SHOP • Tablas de Base de Datos Supabase (PostgreSQL)
 -- Copia y pega esto en el SQL Editor de tu proyecto Supabase
 -- ========================================================
 
@@ -784,7 +784,7 @@ CREATE TABLE IF NOT EXISTS public.categories (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- 2. Tabla de Productos (RICH PRO: Canva Pro 18M, Gemini Pro 18M, etc.)
+-- 2. Tabla de Productos (BLACK POINT SHOP: Canva Pro 18M, Gemini Pro 18M, etc.)
 CREATE TABLE IF NOT EXISTS public.products (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,

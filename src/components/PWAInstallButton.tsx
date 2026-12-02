@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Download, Smartphone, X, Sparkles, Check, Share } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall.ts';
+import { APP_CONFIG } from '../config/index.ts';
 
 interface PWAInstallButtonProps {
   variant?: 'header' | 'banner' | 'floating';
@@ -25,7 +26,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
           onClick={install}
           id="btn-pwa-install-header"
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-bold shadow-[0_0_12px_rgba(139,92,246,0.3)] border border-violet-400/30 transition-all cursor-pointer animate-pulse"
-          title="Instalar RICH PRO en tu celular o PC"
+          title={`Instalar ${APP_CONFIG.storeName} en tu celular o PC`}
         >
           <Download className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Instalar App</span>
@@ -41,7 +42,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
             onClick={() => setShowIOSGuide(true)}
             id="btn-pwa-install-ios-header"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold border border-white/15 transition-all cursor-pointer"
-            title="Instalar RICH PRO en iPhone/iPad"
+            title={`Instalar ${APP_CONFIG.storeName} en iPhone/iPad`}
           >
             <Smartphone className="w-3.5 h-3.5 text-violet-400" />
             <span className="hidden sm:inline">Instalar en iPhone</span>
@@ -101,7 +102,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
                       3
                     </span>
                     <p>
-                      ¡Listo! Tendrás el icono de <strong>RICH PRO</strong> en tu pantalla de inicio para acceder en 1 toque.
+                      ¡Listo! Tendrás el icono de <strong>{APP_CONFIG.storeName}</strong> en tu pantalla de inicio para acceder en 1 toque.
                     </p>
                   </div>
                 </div>
@@ -131,14 +132,16 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
         className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-40 bg-[#121324]/95 backdrop-blur-md border border-violet-500/40 rounded-2xl p-4 shadow-2xl flex items-center justify-between gap-3 animate-slide-up"
       >
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-700 text-white flex items-center justify-center shrink-0 shadow-md border border-violet-400/30">
-            <Smartphone className="w-5 h-5" />
-          </div>
+          <img
+            src={APP_CONFIG.logoUrl}
+            alt={APP_CONFIG.storeName}
+            className="w-10 h-10 rounded-xl object-cover shrink-0 shadow-md"
+          />
           <div>
             <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
-              <span>Instala la App RICH PRO</span>
+              <span>Instala {APP_CONFIG.storeName}</span>
               <span className="text-[9px] bg-violet-500/20 text-violet-300 px-1.5 py-0.2 rounded border border-violet-500/30">
-                PWA
+                APP
               </span>
             </h4>
             <p className="text-[11px] text-slate-400 line-clamp-1">
@@ -232,7 +235,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
                   3
                 </span>
                 <p>
-                  ¡Listo! Tendrás el icono de <strong>RICH PRO</strong> en tu pantalla de inicio para acceder en 1 toque.
+                  ¡Listo! Tendrás el icono de <strong>{APP_CONFIG.storeName}</strong> en tu pantalla de inicio para acceder en 1 toque.
                 </p>
               </div>
             </div>

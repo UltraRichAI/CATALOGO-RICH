@@ -2,6 +2,7 @@ import React from 'react';
 import { ShoppingBag, MessageCircle, ShieldCheck, Truck, Clock, Sparkles, Database, Lock } from 'lucide-react';
 import { APP_CONFIG } from '../config/index.ts';
 import { getGeneralWhatsAppUrl } from '../utils/whatsapp.ts';
+import { BrandWordmark } from './BrandWordmark.tsx';
 
 interface FooterProps {
   navigate: (route: string) => void;
@@ -56,20 +57,13 @@ export const Footer: React.FC<FooterProps> = ({ navigate, isAdminLoggedIn = fals
         {/* Main Footer Links */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10">
           <div className="md:col-span-2 space-y-4">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3.5">
               <img
                 src={APP_CONFIG.logoUrl}
-                alt="OG. RICH Logo"
-                className="w-11 h-11 rounded-xl object-cover shrink-0"
+                alt="BLACK POINT SHOP Logo"
+                className="w-12 h-12 rounded-xl object-cover shrink-0"
               />
-              <div className="flex flex-col">
-                <span className="text-xl font-extrabold tracking-tight text-white leading-tight">
-                  OG. <span className="text-violet-400 font-black">RICH</span>
-                </span>
-                <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-wider">
-                  El Real Point Digital
-                </span>
-              </div>
+              <BrandWordmark variant="stacked" size="lg" />
             </div>
             <p className="text-slate-400 text-sm leading-relaxed max-w-sm">
               Catálogo oficial de suscripciones y licencias premium. Canva Pro 18 meses, Gemini Pro 18 meses, herramientas IA y suites de productividad con atención directa vía WhatsApp.

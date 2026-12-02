@@ -60,7 +60,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ products = [], onNavigat
 
   if (!isCartOpen) return null;
 
-  // Calculadora de Ahorro Total (OG. RICH vs. Precios Oficiales + Descuento Primera Compra)
+  // Calculadora de Ahorro Total (BLACK POINT SHOP vs. Precios Oficiales + Descuento Primera Compra)
   const totalOfficialPrice = items.reduce((acc, item) => {
     const regular = item.product.comparePrice && item.product.comparePrice > item.product.price
       ? item.product.comparePrice
@@ -139,7 +139,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ products = [], onNavigat
           <div className="flex items-center gap-3">
             <img
               src={APP_CONFIG.logoUrl}
-              alt="OG. RICH Logo"
+              alt="BLACK POINT SHOP Logo"
               className="w-10 h-10 rounded-xl object-cover shrink-0"
             />
             <div>

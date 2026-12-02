@@ -14,8 +14,8 @@ export const APP_CONFIG = {
   supabaseProjectId: 'yihkcjdgwvtfunlbocmb',
   supabaseProjectName: 'Catalogo-Digital',
   
-  // WhatsApp business number in international format (e.g. 351923536606 for Portugal)
-  whatsappNumber: (import.meta.env.VITE_WHATSAPP_NUMBER as string) || '351923536606',
+  // Official WhatsApp business number in international format (+351 923536606)
+  whatsappNumber: '351923536606',
   
   // Store Branding & Defaults - OG. RICH (El Real Point Digital)
   storeName: (import.meta.env.VITE_STORE_NAME as string) || 'OG. RICH',

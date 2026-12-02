@@ -21,7 +21,7 @@ Aplicación web profesional, de alto rendimiento y diseño moderno para la exhib
 * **Catálogo de Cuentas:** Filtros por categoría, ordenamiento por precio y buscador instantáneo.
 * **Página de Detalle de Producto:** Visualización completa sin recortes (`object-contain`), cálculo de descuentos y botón directo de compra por WhatsApp con mensaje predeterminado.
 * **Carrito de Compras / Cotizador:** Suma de productos y generación automática de pedido detallado para WhatsApp.
-* **Botón Flotante de Contacto:** Enlace rápido al WhatsApp personal (`929954728`).
+* **Botón Flotante de Contacto:** Enlace rápido al WhatsApp oficial (`+351 923536606`).
 
 ### 🔐 Panel Administrativo (`/admin`)
 * Gestión completa de productos (CRUD: Crear, editar, activar/desactivar, destacar, eliminar).
@@ -39,7 +39,7 @@ Crea un archivo `.env` en la raíz del proyecto basándote en `.env.example`:
 VITE_APP_URL="http://localhost:3000"
 
 # Número de WhatsApp para ventas y atención (Formato internacional sin +)
-VITE_WHATSAPP_NUMBER="51929954728"
+VITE_WHATSAPP_NUMBER="351923536606"
 
 # Datos de la Tienda
 VITE_STORE_NAME="RICH PRO"
@@ -118,7 +118,7 @@ VITE_SUPABASE_ANON_KEY="sb_publishable_iTkqfYNnq7SRyzlxgX5gmg_-AIc5vK7"
 2. Haz clic en **"Add New Project"** e importa tu repositorio de GitHub recién subido.
 3. El framework se detectará automáticamente como **Vite**.
 4. En **Environment Variables**, añade:
-   * `VITE_WHATSAPP_NUMBER`: `51929954728`
+   * `VITE_WHATSAPP_NUMBER`: `351923536606`
    * `VITE_STORE_NAME`: `RICH PRO`
    * `VITE_CURRENCY_SYMBOL`: `S/`
 5. Haz clic en **Deploy**. En menos de 1 minuto tu catálogo estará público en internet.

@@ -37,17 +37,27 @@ export default function App() {
   const [adminUser, setAdminUser] = useState<any>(null);
 
   // Router state
-  const [currentPath, setCurrentPath] = useState<string>(() => {
-    return window.location.pathname || '/';
-  });
+  const getCurrentRoute = () => {
+    const path = window.location.pathname || '/';
+    if ((path === '/' || path === '') && window.location.hash.startsWith('#/')) {
+      return window.location.hash.slice(1);
+    }
+    return path;
+  };
+
+  const [currentPath, setCurrentPath] = useState<string>(getCurrentRoute);
 
   // Keep state synchronized with browser URL
   useEffect(() => {
-    const handlePopState = () => {
-      setCurrentPath(window.location.pathname || '/');
+    const handleRouteChange = () => {
+      setCurrentPath(getCurrentRoute());
     };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener('popstate', handleRouteChange);
+    window.addEventListener('hashchange', handleRouteChange);
+    return () => {
+      window.removeEventListener('popstate', handleRouteChange);
+      window.removeEventListener('hashchange', handleRouteChange);
+    };
   }, []);
 
   const navigate = (to: string) => {
@@ -137,8 +147,10 @@ export default function App() {
 
   // Route matching
   const renderCurrentView = () => {
-    // 1. Admin Route
-    if (currentPath.startsWith('/admin')) {
+    const cleanPath = (currentPath.split('?')[0] || '/').toLowerCase().replace(/\/+$/, '') || '/';
+
+    // 1. Admin Route (/admin, /admin/, /Admin)
+    if (cleanPath === '/admin' || cleanPath.startsWith('/admin/')) {
       return (
         <AdminPage
           products={products}
@@ -154,8 +166,8 @@ export default function App() {
     }
 
     // 2. Product Detail Route (/productos/:id)
-    if (currentPath.startsWith('/productos/')) {
-      const productId = currentPath.replace('/productos/', '').split('?')[0];
+    if (cleanPath.startsWith('/productos/')) {
+      const productId = currentPath.replace(/^\/productos\//i, '').split('?')[0].replace(/\/+$/, '');
       return (
         <ProductDetailPage
           productId={productId}
@@ -167,7 +179,7 @@ export default function App() {
     }
 
     // 3. Catalog Route (/productos)
-    if (currentPath.startsWith('/productos')) {
+    if (cleanPath === '/productos' || cleanPath.startsWith('/productos/')) {
       const urlParams = new URLSearchParams(window.location.search);
       const initialCat = urlParams.get('categoria') || '';
       return (
@@ -182,7 +194,7 @@ export default function App() {
     }
 
     // 4. Categories Route (/categorias)
-    if (currentPath.startsWith('/categorias')) {
+    if (cleanPath === '/categorias' || cleanPath.startsWith('/categorias/')) {
       return (
         <CategoriesPage
           categories={categories}
